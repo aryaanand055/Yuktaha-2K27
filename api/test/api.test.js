@@ -416,3 +416,15 @@ test('sign-ups that never confirmed are deleted after a week', async () => {
   assert.equal(await purgeUnconfirmed(), 1);
   assert.ok(await User.exists({ email: kept.email }));
 });
+
+test('a fee per person is owed once, by the leader, for the whole team', async () => {
+  const event = await makeEvent({ stages: [{ name: 'Entry', fee: 150, feeUnit: 'person', paymentId: 77 }] });
+  const a = await account();
+  await join(event, a, [member(), member()]);
+  const { registrations } = (await call('GET', '/api/me', undefined, a.cookie)).json;
+  assert.equal(registrations[0].amountDue, 450);
+  const c = await account({ role: 'coordinator', events: [event.slug] });
+  const res = await fetch(`${base}/api/staff/events/${event.slug}/registrations.csv`, { headers: { cookie: c.cookie } });
+  const fees = (await res.text()).trim().split('\r\n').slice(1).map((l) => l.split(',')[3].replace(/"/g, ''));
+  assert.deepEqual(fees, ['450', '', '']);
+});

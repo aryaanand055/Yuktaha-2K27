@@ -3,7 +3,7 @@ import { canManage, publicUser, readPass, requireRole, requireUser, requireVerif
 import { Audit, Event, Registration, User } from '../db.js';
 import { body, HttpError } from '../http.js';
 import { notify } from '../queue.js';
-import { confirmPayment, release } from '../registrations.js';
+import { amountDue, confirmPayment, release } from '../registrations.js';
 import * as schema from '../schemas.js';
 
 export const staff = Router();
@@ -66,9 +66,10 @@ const cell = (v) => {
 
 staff.get('/events/:slug/registrations.csv', async (req, res) => {
   const event = await managedEvent(req, req.params.slug);
-  const lines = [['Team', 'Status', 'Round', 'Name', 'Email', 'Phone', 'College', 'Checked in']];
+  const lines = [['Team', 'Status', 'Round', 'Team fee', 'Name', 'Email', 'Phone', 'College', 'Checked in']];
   for (const r of await rows(event)) {
-    for (const m of r.members) lines.push([r.teamName, r.status, event.stages[r.stage]?.name, m.name, m.email, m.phone, m.college, m.checkedInAt?.toISOString()]);
+    // The fee goes on the leader's row only, so that adding up the column gives the right total.
+    for (const [i, m] of r.members.entries()) lines.push([r.teamName, r.status, event.stages[r.stage]?.name, i ? '' : amountDue(event, r), m.name, m.email, m.phone, m.college, m.checkedInAt?.toISOString()]);
   }
   await audit(req, 'export', event.slug, { teams: lines.length - 1 });
   res.attachment(`${event.slug}.csv`).type('text/csv').send('\ufeff' + lines.map((l) => l.map(cell).join(',')).join('\r\n'));

@@ -1,5 +1,6 @@
 const env = process.env;
 const production = env.NODE_ENV === 'production';
+const local = /^http:\/\/localhost(:|$)/;
 
 function required(name, devDefault) {
   if (env[name]) return env[name];
@@ -28,7 +29,10 @@ export const config = {
 if (production && config.jwtSecret.length < 32) {
   throw new Error('JWT_SECRET must be at least 32 characters');
 }
+// Until there is a mail account, a site that only this machine can open prints its emails in the worker's log.
+config.printMail = !config.smtpUrl && (!production || local.test(config.siteUrl));
+
 // Over plain HTTP, anyone on the same Wi-Fi could read passwords and take over logins.
-if (production && !/^(https:\/\/|http:\/\/localhost(:|$))/.test(config.siteUrl)) {
+if (production && !config.siteUrl.startsWith('https://') && !local.test(config.siteUrl)) {
   throw new Error('SITE_URL must start with https://');
 }

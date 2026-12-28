@@ -34,13 +34,20 @@ docker compose exec api node scripts/seed.js                      # adds the eve
 docker compose exec api node scripts/make-admin.js you@example.com  # after signing up on the site
 ```
 
-The site listens on port 8080 of the machine itself, without HTTPS. Put the server that holds the certificate in front of it, and have it **set** `X-Forwarded-For` to the visitor's address, replacing whatever the visitor sent (in nginx: `proxy_set_header X-Forwarded-For $remote_addr;`). If that server is another machine, set `WEB_PORT=8080`, put its address in `TRUSTED_PROXY`, and let only it reach the port. Get this right: if the address is wrong, everyone shares one set of rate limits and sign-ups get blocked.
+**Before the domain works,** leave `SITE_URL=http://localhost:8080` and open that address on the machine itself. Emails, including login codes, appear in `docker compose logs worker`.
 
-`SITE_URL` must be the exact public address, starting with `https://`. Logins and forms are refused from any other, and the API will not start without HTTPS.
+**When yuktaha.psgitech.ac.in is active:**
+
+1. Give the reverse proxy the settings in `deploy/reverse-proxy.conf` and the certificate.
+2. Set `SITE_URL=https://yuktaha.psgitech.ac.in` and `SMTP_URL` in `.env`, then run `docker compose up -d`. Logins and forms are refused from any other address.
+
+If the reverse proxy runs on the same machine, `.env` is already right. If it runs on another machine, set `WEB_PORT=8080`, put the proxy's address in `TRUSTED_PROXY`, and use the firewall to let only the proxy reach port 8080. Docker Desktop on Windows or Mac may hide the proxy's own address, in which case keep `TRUSTED_PROXY=172.30.27.1`. To check, open the site from two devices and run `docker compose logs web`: each line should start with a different visitor's address, not the proxy's.
+
+The proxy must replace the `X-Forwarded-For` header with the visitor's address, as the sample does. If it does not, everyone shares one set of rate limits and sign-ups get blocked.
 
 **More capacity:** `docker compose up -d --scale api=6 --no-recreate`. nginx finds new copies within five seconds. One copy per CPU core is a good ceiling. To spread over several machines, run MongoDB and Redis on one of them and point `MONGO_URL` and `REDIS_URL` at it.
 
-**Backups:** a copy of the database is saved in `backups/` when the site starts and every 24 hours, and deleted after 14 days. It contains participants' details, so never commit or share it. Copy it to a second machine as well, or a disk failure takes both. To restore one:
+**Backups:** a copy of the database is saved in `backups/` every 15 minutes. Every copy is kept for 2 days, then one a day for 14 days. If copies stop, `docker compose ps` shows `backup` as unhealthy. The copies contain participants' details, so never commit or share them. Copy them to a second machine as well, or a disk failure takes everything. To restore one:
 
 ```sh
 docker compose stop api worker

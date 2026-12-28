@@ -93,13 +93,19 @@ services:
       start_interval: 1s
     logging: *logging
 
-  # A copy of the database every night, kept for 14 days in ./backups.
+  # A copy of the database every 15 minutes, in ./backups. Shows as unhealthy if copies stop.
   backup:
     image: mongo:8
     restart: unless-stopped
     init: true
     entrypoint: ["bash", "/backup.sh"]
-    environment: { MONGO_URL: *mongo-url }
+    # File names use Indian time.
+    environment: { MONGO_URL: *mongo-url, TZ: "IST-5:30" }
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -name 'yuktaha-*.gz' -mmin -20 | grep -q ."]
+      interval: 60s
+      start_period: 60s
+      start_interval: 2s
     volumes:
       - ./deploy/backup.sh:/backup.sh:ro
       - ./backups:/backups

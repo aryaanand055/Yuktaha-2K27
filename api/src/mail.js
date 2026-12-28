@@ -33,11 +33,11 @@ const templates = {
 let transport;
 export async function sendMail({ template, to, data }) {
   const message = templates[template](data);
-  if (!config.smtpUrl) {
-    if (config.production) throw new Error('SMTP_URL is not set, so mail cannot be sent');
+  if (config.printMail) {
     console.log(`[mail to ${to}] ${message.subject}\n${message.text}\n`);
     return;
   }
+  if (!config.smtpUrl) throw new Error('SMTP_URL is not set, so mail cannot be sent');
   transport ??= nodemailer.createTransport(config.smtpUrl, { pool: true, maxConnections: 3 });
   await transport.sendMail({ from: config.mailFrom, to, ...message });
 }

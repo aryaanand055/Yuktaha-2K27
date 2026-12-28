@@ -1,14 +1,18 @@
 import { Router } from 'express';
 import { canManage, publicUser, readPass, requireRole, requireUser, requireVerified } from '../auth.js';
-import { Event, Registration, User } from '../db.js';
+import { Audit, Event, Registration, User } from '../db.js';
 import { body, HttpError } from '../http.js';
 import { notify } from '../queue.js';
-import { confirmPayment } from '../registrations.js';
+import { confirmPayment, release } from '../registrations.js';
 import * as schema from '../schemas.js';
 
 export const staff = Router();
 staff.use(requireUser, requireVerified, requireRole('coordinator', 'admin'));
 const admin = requireRole('admin');
+
+const audit = (req, action, target, detail) =>
+  Audit.create({ actor: req.user.email, action, target, detail, ip: req.ip }).catch((err) => console.error('audit:', action, err.message));
+const teamName = (reg) => `${reg.event.slug}: ${reg.teamName || reg.members[0].name} (${reg._id})`;
 
 async function managedEvent(req, slug) {
   if (!canManage(req.user, slug)) throw new HttpError(403, 'forbidden', 'You are not a coordinator for this event.');
@@ -66,6 +70,7 @@ staff.get('/events/:slug/registrations.csv', async (req, res) => {
   for (const r of await rows(event)) {
     for (const m of r.members) lines.push([r.teamName, r.status, event.stages[r.stage]?.name, m.name, m.email, m.phone, m.college, m.checkedInAt?.toISOString()]);
   }
+  await audit(req, 'export', event.slug, { teams: lines.length - 1 });
   res.attachment(`${event.slug}.csv`).type('text/csv').send('\ufeff' + lines.map((l) => l.map(cell).join(',')).join('\r\n'));
 });
 
@@ -74,9 +79,9 @@ staff.post('/checkin', async (req, res) => {
   const event = await managedEvent(req, data.event);
   let { email } = data;
   if (data.code) {
-    const id = readPass(data.code);
+    const id = readPass(data.code, data.scanned);
     const person = id && (await User.findOne({ yuktahaId: id, emailVerified: true }));
-    if (!person) throw new HttpError(404, 'unknown-pass', 'This pass is not valid.');
+    if (!person) throw new HttpError(404, 'unknown-pass', 'This pass is not valid. Check the college ID and type the Yuktaha ID instead.');
     email = person.email;
   }
   const match = { event: event._id, active: true, 'members.email': email, ...(data.registration && { _id: data.registration }) };
@@ -88,6 +93,7 @@ staff.post('/checkin', async (req, res) => {
     { _id: reg._id, status: 'confirmed', members: { $elemMatch: { email, checkedInAt: { $exists: false } } } },
     { $set: { 'members.$.checkedInAt': new Date(), 'members.$.checkedInBy': req.user.email } },
   );
+  if (!data.scanned && done.modifiedCount) await audit(req, 'check-in without scan', `${event.slug}: ${email}`);
   res.json({ name: member.name, college: member.college, teamName: reg.teamName, already: done.modifiedCount === 0 });
 });
 
@@ -101,6 +107,7 @@ staff.post('/registrations/:id/advance', async (req, res) => {
     { $set: { stage: reg.stage + 1, status: next.fee ? 'pending' : 'confirmed' }, $unset: { 'members.$[].checkedInAt': 1, 'members.$[].checkedInBy': 1 } },
   );
   if (!r.modifiedCount) throw new HttpError(409, 'not-confirmed', 'Only a confirmed team can move to the next round.');
+  await audit(req, 'qualify', teamName(reg), { round: next.name });
   await notify('qualified', reg.members[0].email, { name: reg.members[0].name, event: reg.event.title, stage: next.name });
   res.status(204).end();
 });
@@ -110,17 +117,31 @@ staff.post('/registrations/:id/confirm-offline', admin, async (req, res) => {
   const reg = await managedRegistration(req);
   if (reg.status !== 'pending') throw new HttpError(409, 'not-pending', 'This team is not waiting for a payment.');
   await confirmPayment(reg, reg.event, { method: 'offline', note, recordedBy: req.user.email });
+  await audit(req, 'record payment', teamName(reg), { note });
+  res.status(204).end();
+});
+
+// Coordinators can remove an unpaid team. Only an admin can remove one that has paid.
+staff.post('/registrations/:id/cancel', async (req, res) => {
+  const { reason } = body(schema.cancel, req);
+  const reg = await managedRegistration(req);
+  const allowed = req.user.role === 'admin' ? ['pending', 'confirmed'] : ['pending'];
+  if (!(await release(reg._id, 'cancelled', { status: { $in: allowed } }))) {
+    throw new HttpError(409, 'cannot-cancel', 'Only an admin can remove a team that has paid.');
+  }
+  await audit(req, 'remove team', teamName(reg), { reason, was: reg.status });
   res.status(204).end();
 });
 
 staff.patch('/events/:slug', admin, async (req, res) => {
   const data = body(schema.eventPatch, req);
   const event = await managedEvent(req, req.params.slug);
-  if (data.status === 'open') {
+  if ((data.status ?? event.status) === 'open') {
     const unpayable = (data.stages ?? event.stages).find((s) => s.fee > 0 && !s.paymentId);
     if (unpayable) throw new HttpError(409, 'no-payment-id', `Add the payment portal ID for “${unpayable.name}” before opening registration.`);
   }
   await Event.updateOne({ _id: event._id }, { $set: data });
+  await audit(req, 'edit event', event.slug, data);
   res.status(204).end();
 });
 
@@ -130,16 +151,22 @@ staff.put('/roles', admin, async (req, res) => {
   if (role === 'coordinator' && (await Event.countDocuments({ slug: { $in: events } })) !== new Set(events).size) {
     throw new HttpError(400, 'invalid', 'One of those events does not exist.');
   }
+  // Signs them out, so they log in again under the rules for their new role.
   const user = await User.findOneAndUpdate(
     { email, emailVerified: true },
-    { $set: { role, events: role === 'coordinator' ? events : [] } },
+    { $set: { role, events: role === 'coordinator' ? events : [] }, $inc: { tokenVersion: 1 } },
     { returnDocument: 'after' },
   );
   if (!user) throw new HttpError(404, 'not-found', 'No confirmed account uses that email.');
+  await audit(req, 'set role', email, { role, events: user.events });
   res.json({ user: publicUser(user) });
 });
 
 staff.get('/team', admin, async (_req, res) => {
   const users = await User.find({ role: { $ne: 'user' } }).sort({ role: 1, name: 1 });
   res.json({ users: users.map(publicUser) });
+});
+
+staff.get('/audit', admin, async (_req, res) => {
+  res.json({ entries: await Audit.find({}, { _id: 0, __v: 0 }).sort({ at: -1 }).limit(200).lean() });
 });

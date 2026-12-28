@@ -28,3 +28,7 @@ export const config = {
 if (production && config.jwtSecret.length < 32) {
   throw new Error('JWT_SECRET must be at least 32 characters');
 }
+// Over plain HTTP, anyone on the same Wi-Fi could read passwords and take over logins.
+if (production && !/^(https:\/\/|http:\/\/localhost(:|$))/.test(config.siteUrl)) {
+  throw new Error('SITE_URL must start with https://');
+}

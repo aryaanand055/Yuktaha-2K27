@@ -1,14 +1,20 @@
 import nodemailer from 'nodemailer';
 import { config } from './config.js';
 
+// Codes and reset links can go to people who never signed up, so those emails leave out the name:
+// anyone could type an advert there and have the college send it.
 const templates = {
   code: (d) => ({
     subject: `${d.code} is your Yuktaha code`,
-    text: `Hi ${d.name},\n\nYour code to confirm this email address is ${d.code}. It works for 15 minutes.\n\nIf you did not sign up for Yuktaha, ignore this email.`,
+    text: `Your code to confirm this email address is ${d.code}. It works for 15 minutes.\n\nIf you did not sign up for Yuktaha, ignore this email.`,
+  }),
+  login: (d) => ({
+    subject: `${d.code} is your Yuktaha staff login code`,
+    text: `Your code to finish logging in is ${d.code}. It works for 10 minutes.\n\nIf you are not logging in right now, someone else has your password. Change it here:\n${config.siteUrl}/forgot-password`,
   }),
   reset: (d) => ({
     subject: 'Reset your Yuktaha password',
-    text: `Hi ${d.name},\n\nChoose a new password here:\n${config.siteUrl}/reset-password?token=${d.token}\n\nThe link works once, for 30 minutes. If you did not ask for this, ignore this email.`,
+    text: `Choose a new password here:\n${config.siteUrl}/reset-password?token=${d.token}\n\nThe link works once, for 30 minutes. If you did not ask for this, ignore this email.`,
   }),
   pending: (d) => ({
     subject: `Pay to confirm your place in ${d.event}`,

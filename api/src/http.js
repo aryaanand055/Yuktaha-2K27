@@ -25,11 +25,18 @@ export async function limit(key, max, windowSeconds) {
   }
 }
 
+// For limits that count only failures: check first, then call limit() when one happens.
+export async function refuseIfOver(key, max) {
+  if (Number(await redis.get(`rl:${key}`)) >= max) {
+    throw new HttpError(429, 'slow-down', 'Too many failed attempts on this account. Reset your password, or try again in an hour.');
+  }
+}
+
 export function errorHandler(err, req, res, _next) {
   if (err instanceof HttpError) {
     return res.status(err.status).json({ error: err.code, message: err.message, ...err.extra });
   }
-  if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') {
+  if (err.status >= 400 && err.status < 500) {
     return res.status(err.status).json({ error: 'invalid', message: 'That request could not be read.' });
   }
   console.error(req.method, req.path, err);

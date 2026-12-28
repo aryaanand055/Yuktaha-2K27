@@ -1,4 +1,5 @@
 import { Worker } from 'bullmq';
+import { purgeUnconfirmed } from './auth.js';
 import { connectDb, mongoose } from './db.js';
 import { sendMail } from './mail.js';
 import { closeQueue, getQueue, QUEUE } from './queue.js';
@@ -13,8 +14,11 @@ const tidy = { opts: { removeOnComplete: true, removeOnFail: 50 } };
 await queue.upsertJobScheduler('sweep', { every: 15 * 60_000 }, { name: 'sweep', ...tidy });
 await queue.upsertJobScheduler('repair-seats', { every: 60 * 60_000 }, { name: 'repair-seats', ...tidy });
 
+await queue.upsertJobScheduler('purge', { every: 24 * 3600_000 }, { name: 'purge', ...tidy });
+
 const handlers = {
   mail: (job) => sendMail(job.data),
+  purge: async () => console.log('purged unconfirmed accounts:', await purgeUnconfirmed()),
   sweep: async () => console.log('sweep', await sweepPending()),
   'repair-seats': async () => {
     const n = await repairSeats();

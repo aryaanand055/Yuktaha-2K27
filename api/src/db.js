@@ -105,6 +105,7 @@ registrationSchema.index(
 );
 registrationSchema.index({ 'members.email': 1 });
 registrationSchema.index({ status: 1, holdUntil: 1 });
+registrationSchema.index({ leader: 1, status: 1 });
 export const Registration = mongoose.model('Registration', registrationSchema);
 
 const paymentSchema = new Schema(
@@ -125,10 +126,22 @@ paymentSchema.index({ emsKey: 1 }, { unique: true, partialFilterExpression: { em
 paymentSchema.index({ registration: 1, stage: 1 }, { unique: true });
 export const Payment = mongoose.model('Payment', paymentSchema);
 
+// What staff did, and when. The API only ever adds to this.
+const auditSchema = new Schema({
+  at: { type: Date, default: Date.now },
+  actor: { type: String, required: true },
+  action: { type: String, required: true },
+  target: String,
+  detail: Schema.Types.Mixed,
+  ip: String,
+});
+auditSchema.index({ at: -1 });
+export const Audit = mongoose.model('Audit', auditSchema);
+
 export async function connectDb() {
   await mongoose.connect(config.mongoUrl, { maxPoolSize: 20, autoIndex: false });
   // Registration safety depends on these indexes, so finish building them before serving.
-  await Promise.all([User, Event, Registration, Payment].map((m) => m.createIndexes()));
+  await Promise.all([User, Event, Registration, Payment, Audit].map((m) => m.createIndexes()));
 }
 
 export async function nextSeq(name) {

@@ -59,6 +59,10 @@ function TeamRow({ reg, admin, reload }) {
     const note = window.prompt('How was this paid? For example: cash at desk 2, receipt 118.');
     if (note) run(async () => { await post(`/staff/registrations/${reg.id}/confirm-offline`, { note }); await reload(); });
   };
+  const remove = () => {
+    const reason = window.prompt(`Remove ${reg.teamName || reg.members[0].name} and free their seats? Give the reason, which is kept on record.`);
+    if (reason) run(async () => { await post(`/staff/registrations/${reg.id}/cancel`, { reason }); await reload(); });
+  };
   return (
     <tr>
       <td><strong>{reg.teamName || reg.members[0].name}</strong><br />{reg.stageName}</td>
@@ -67,6 +71,7 @@ function TeamRow({ reg, admin, reload }) {
       <td>
         {reg.canAdvance && <button className="link" disabled={busy} onClick={() => act(`Move ${reg.teamName || reg.members[0].name} to the next round and email them?`, () => post(`/staff/registrations/${reg.id}/advance`))}>Qualify for next round</button>}
         {admin && reg.status === 'pending' && <button className="link" disabled={busy} onClick={offline}>Record a payment</button>}
+        {(admin || reg.status === 'pending') && <button className="link" disabled={busy} onClick={remove}>Remove team</button>}
         <Problem error={error} />
       </td>
     </tr>

@@ -21,6 +21,11 @@ function Entry({ reg, payUrl, phone, reload }) {
     await api(`/me/registrations/${reg.id}`, { method: 'DELETE' });
     await reload();
   });
+  const leave = () => run(async () => {
+    if (!window.confirm(`Leave this team for ${reg.event.title}? If the team becomes too small, its registration is cancelled.`)) return;
+    await post(`/me/registrations/${reg.id}/leave`);
+    await reload();
+  });
   return (
     <li className={`entry ${reg.status}`}>
       <div className="entry-head">
@@ -29,7 +34,13 @@ function Entry({ reg, payUrl, phone, reload }) {
       </div>
       <p>{[reg.teamName, reg.stage, reg.members.map((m) => m.name).join(', ')].filter(Boolean).join('. ')}</p>
       <p className="muted">{[reg.event.date, reg.event.time, reg.event.venue].filter(Boolean).join(', ') || 'Time and venue to be announced'}</p>
-      {unpaid && !reg.isLeader && <p>Your team leader needs to pay for this entry.</p>}
+      {unpaid && !reg.isLeader && (
+        <>
+          <p>Your team leader needs to pay for this entry.</p>
+          {reg.status === 'pending' && reg.holdUntil && <button className="link" onClick={leave} disabled={busy}>Leave this team</button>}
+          <Problem error={error} />
+        </>
+      )}
       {unpaid && reg.isLeader && (
         <div className="pay">
           <p>

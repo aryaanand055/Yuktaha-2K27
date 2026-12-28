@@ -12,6 +12,7 @@ import { staff } from './routes/staff.js';
 export const app = express();
 app.set('trust proxy', 1); // nginx is the only hop in front of us
 app.disable('x-powered-by'); // nginx adds the security headers
+app.set('query parser', false); // no route reads the query string
 app.use(express.json({ limit: '64kb' }));
 app.use(cookieParser());
 

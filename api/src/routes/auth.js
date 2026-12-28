@@ -1,19 +1,20 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import { checkPassword, hashPassword, loadUser, publicUser, requireUser, signIn, signOut } from '../auth.js';
+import { checkPassword, hashPassword, isStaff, loadUser, publicUser, requireUser, signIn, signOut } from '../auth.js';
 import { nextSeq, User } from '../db.js';
-import { body, HttpError, limit } from '../http.js';
+import { body, HttpError, limit, refuseIfOver } from '../http.js';
 import { notify, queueMail } from '../queue.js';
 import { redis } from '../redis.js';
 import * as schema from '../schemas.js';
 
 export const auth = Router();
 const sha = (v) => crypto.createHash('sha256').update(v).digest('hex');
+const sixDigits = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
 
 async function sendCode(user) {
-  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  const code = sixDigits();
   await redis.multi().set(`code:${user._id}`, sha(code), 'EX', 900).del(`rl:code-try:${user._id}`).exec();
-  await queueMail('code', user.email, { name: user.name, code });
+  await queueMail('code', user.email, { code });
 }
 
 // A whole campus can share one address, so per-address limits are loose and per-account ones are tight.
@@ -56,11 +57,38 @@ auth.post('/login', async (req, res) => {
   const { email, password } = body(schema.login, req);
   await limit(`login:${req.ip}`, 600, 900);
   await limit(`login:${email}:${req.ip}`, 10, 900);
+  // Catches guessing spread over many addresses.
+  await refuseIfOver(`login-fail:${email}`, 50);
   const user = await User.findOne({ email }).select('+passwordHash');
   // Do the same work either way, so timing does not reveal which emails have accounts.
   decoy ??= await hashPassword('decoy');
   const ok = await checkPassword(password, user?.passwordHash ?? decoy);
-  if (!user || !ok) throw new HttpError(401, 'wrong-login', 'That email and password do not match.');
+  if (!user || !ok) {
+    await limit(`login-fail:${email}`, 50, 3600);
+    throw new HttpError(401, 'wrong-login', 'That email and password do not match.');
+  }
+  if (isStaff(user)) {
+    // A stolen staff password alone must not open participants' details.
+    await limit(`step-mail:${user._id}`, 10, 3600);
+    const step = crypto.randomBytes(32).toString('base64url');
+    const code = sixDigits();
+    await redis.set(`step:${sha(step)}`, JSON.stringify({ id: String(user._id), v: user.tokenVersion, code: sha(code) }), 'EX', 600);
+    await queueMail('login', user.email, { code });
+    return res.status(202).json({ step });
+  }
+  signIn(res, user);
+  res.json({ user: publicUser(user) });
+});
+
+auth.post('/login-code', async (req, res) => {
+  const { step, code } = body(schema.loginCode, req);
+  const key = `step:${sha(step)}`;
+  await limit(`step-try:${sha(step)}`, 6, 900);
+  const saved = JSON.parse(await redis.get(key));
+  if (!saved) throw new HttpError(400, 'login-expired', 'That took too long. Log in again.');
+  if (saved.code !== sha(code)) throw new HttpError(400, 'wrong-code', 'That code is wrong.', { field: 'code' });
+  const user = (await redis.del(key)) && (await User.findById(saved.id));
+  if (!user || user.tokenVersion !== saved.v) throw new HttpError(400, 'login-expired', 'That took too long. Log in again.');
   signIn(res, user);
   res.json({ user: publicUser(user) });
 });
@@ -106,8 +134,8 @@ auth.post('/forgot-password', async (req, res) => {
   const user = await User.findOne({ email });
   if (user) {
     const token = crypto.randomBytes(32).toString('base64url');
-    await redis.set(`reset:${sha(token)}`, String(user._id), 'EX', 1800);
-    await notify('reset', email, { name: user.name, token });
+    await redis.multi().set(`reset:${sha(token)}`, String(user._id), 'EX', 1800).set(`reset-latest:${user._id}`, sha(token), 'EX', 1800).exec();
+    await notify('reset', email, { token });
   }
   // The same answer whether or not the account exists.
   res.status(204).end();
@@ -117,12 +145,15 @@ auth.post('/reset-password', async (req, res) => {
   const { token, password } = body(schema.reset, req);
   await limit(`reset:${req.ip}`, 100, 900);
   const userId = await redis.getdel(`reset:${sha(token)}`);
-  if (!userId) throw new HttpError(400, 'link-expired', 'This link has expired or was already used. Ask for a new one.');
+  // Only the newest link works, so an old email is no use to anyone.
+  if (!userId || (await redis.get(`reset-latest:${userId}`)) !== sha(token)) throw new HttpError(400, 'link-expired', 'This link has expired or was already used. Ask for a new one.');
   const user = await User.findByIdAndUpdate(
     userId,
     { $set: { passwordHash: await hashPassword(password) }, $inc: { tokenVersion: 1 } },
     { returnDocument: 'after' },
   );
+  if (!user) throw new HttpError(400, 'link-expired', 'This account no longer exists. Sign up again.');
+  await redis.del(`rl:login-fail:${user.email}`);
   signIn(res, user);
   res.json({ user: publicUser(user) });
 });

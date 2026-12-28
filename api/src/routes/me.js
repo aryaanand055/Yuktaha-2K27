@@ -3,7 +3,7 @@ import { passCode, requireUser, requireVerified } from '../auth.js';
 import { Event, Registration } from '../db.js';
 import { payUrl } from '../ems.js';
 import { HttpError, limit } from '../http.js';
-import { amountDue, checkPayment, release } from '../registrations.js';
+import { amountDue, checkPayment, leaveTeam, release } from '../registrations.js';
 
 export const me = Router();
 me.use(requireUser, requireVerified);
@@ -44,6 +44,13 @@ me.post('/registrations/:id/check-payment', async (req, res) => {
   const event = await Event.findById(reg.event);
   const result = await checkPayment(reg, event);
   res.json({ paid: result.paid, registration: view(result.reg, event, req.user) });
+});
+
+me.post('/registrations/:id/leave', async (req, res) => {
+  if (!/^[a-f\d]{24}$/.test(req.params.id) || !(await leaveTeam(req.params.id, req.user.email))) {
+    throw new HttpError(409, 'cannot-leave', 'You can only leave a team that has not paid yet. Contact the event coordinators.');
+  }
+  res.status(204).end();
 });
 
 me.delete('/registrations/:id', async (req, res) => {

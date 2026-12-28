@@ -20,8 +20,8 @@ process.env.EMS_EVENT_ID = 'TEST';
 process.env.SITE_URL = 'http://site.test';
 
 const { app } = await import('../src/app.js');
-const { connectDb, Event, mongoose, Payment, Registration, User } = await import('../src/db.js');
-const { passCode } = await import('../src/auth.js');
+const { Audit, connectDb, Event, mongoose, Payment, Registration, User } = await import('../src/db.js');
+const { passCode, purgeUnconfirmed } = await import('../src/auth.js');
 const { redis } = await import('../src/redis.js');
 const { closeQueue, getQueue } = await import('../src/queue.js');
 const { repairSeats, sweepPending } = await import('../src/registrations.js');
@@ -80,7 +80,7 @@ before(async () => {
 beforeEach(async () => {
   portal.paid.clear();
   portal.down = false;
-  await Promise.all([User, Event, Registration, Payment].map((m) => m.deleteMany({})));
+  await Promise.all([User, Event, Registration, Payment, Audit].map((m) => m.deleteMany({})));
   await redis.flushdb();
 });
 after(async () => {
@@ -272,11 +272,13 @@ test('check-in needs a genuine pass and a paid team, and works once', async () =
   const a = await account();
   const c = await account({ role: 'coordinator', events: [event.slug] });
   const { id } = (await join(event, a)).json.registration;
-  const scan = (code) => call('POST', '/api/staff/checkin', { event: event.slug, code }, c.cookie);
+  const scan = (code, scanned = code.includes('.')) => call('POST', '/api/staff/checkin', { event: event.slug, code, scanned }, c.cookie);
   assert.equal((await scan(passCode(a.user.yuktahaId))).json.error, 'unpaid');
   portal.paid.set(a.phone, [event.stages[0].paymentId]);
   await call('POST', `/api/me/registrations/${id}/check-payment`, undefined, a.cookie);
   assert.equal((await scan(`${a.user.yuktahaId}.forged-signature`)).json.error, 'unknown-pass');
+  // IDs can be guessed, so a QR code holding only an ID is not a pass.
+  assert.equal((await scan(a.user.yuktahaId, true)).json.error, 'unknown-pass');
   assert.equal((await scan(passCode(a.user.yuktahaId))).json.already, false);
   assert.equal((await scan(a.user.yuktahaId.toLowerCase())).json.already, true);
 });
@@ -304,10 +306,113 @@ test('registration cannot open until every paid round has a payment ID', async (
   const patch = (b) => call('PATCH', `/api/staff/events/${event.slug}`, b, admin.cookie);
   assert.equal((await patch({ status: 'open' })).json.error, 'no-payment-id');
   assert.equal((await patch({ status: 'open', stages: [{ name: 'Entry', fee: 100, feeUnit: 'team', paymentId: 5 }] })).status, 204);
+  assert.equal((await patch({ stages: [{ name: 'Entry', fee: 100, feeUnit: 'team', paymentId: null }] })).json.error, 'no-payment-id');
 });
 
 test('seat counts repair themselves after a crash', async () => {
   const event = await makeEvent({ seatsTaken: 7, seatsChangedAt: new Date(Date.now() - 600_000) });
   assert.equal(await repairSeats(), 1);
   assert.equal(await seats(event), 0);
+});
+
+test('staff need a code from their email as well as their password', async () => {
+  const s = await account({ role: 'admin' });
+  const first = await call('POST', '/api/auth/login', { email: s.email, password: s.password });
+  assert.equal(first.status, 202);
+  assert.equal(first.cookie, undefined);
+  const { step } = first.json;
+  const { code } = await mailed('login', s.email);
+  const wrong = code === '111111' ? '222222' : '111111';
+  assert.equal((await call('POST', '/api/auth/login-code', { step, code: wrong })).json.error, 'wrong-code');
+  const done = await call('POST', '/api/auth/login-code', { step, code });
+  assert.equal((await call('GET', '/api/staff/audit', undefined, done.cookie)).status, 200);
+  assert.equal((await call('POST', '/api/auth/login-code', { step, code })).json.error, 'login-expired');
+
+  const again = (await call('POST', '/api/auth/login', { email: s.email, password: s.password })).json.step;
+  const right = (await mailed('login', s.email)).code;
+  for (let i = 0; i < 6; i++) await call('POST', '/api/auth/login-code', { step: again, code: right === '333333' ? '444444' : '333333' });
+  assert.equal((await call('POST', '/api/auth/login-code', { step: again, code: right })).status, 429);
+});
+
+test('a new role signs the person out, and staff actions are recorded', async () => {
+  const admin = await account({ role: 'admin' });
+  const a = await account();
+  const event = await makeEvent();
+  assert.equal((await call('PUT', '/api/staff/roles', { email: a.email, role: 'coordinator', events: [event.slug] }, admin.cookie)).status, 200);
+  assert.equal((await call('GET', '/api/auth/me', undefined, a.cookie)).json.user, null);
+  await call('GET', `/api/staff/events/${event.slug}/registrations.csv`, undefined, admin.cookie);
+  const { entries } = (await call('GET', '/api/staff/audit', undefined, admin.cookie)).json;
+  assert.deepEqual(entries.map((e) => [e.actor, e.action]), [[admin.email, 'export'], [admin.email, 'set role']]);
+});
+
+test('password guessing on one account is cut off, and a reset lets the owner back in', async () => {
+  const a = await account();
+  await redis.set(`rl:login-fail:${a.email}`, 49, 'EX', 3600);
+  assert.equal((await call('POST', '/api/auth/login', { email: a.email, password: 'wrong' })).status, 401);
+  assert.equal((await call('POST', '/api/auth/login', { email: a.email, password: a.password })).status, 429);
+  await call('POST', '/api/auth/forgot-password', { email: a.email });
+  const { token } = await mailed('reset', a.email);
+  await call('POST', '/api/auth/reset-password', { token, password: 'fresh start here' });
+  assert.equal((await call('POST', '/api/auth/login', { email: a.email, password: 'fresh start here' })).status, 200);
+});
+
+test('only the newest reset link works', async () => {
+  const a = await account();
+  await call('POST', '/api/auth/forgot-password', { email: a.email });
+  const { token } = await mailed('reset', a.email);
+  await call('POST', '/api/auth/forgot-password', { email: a.email });
+  assert.equal((await call('POST', '/api/auth/reset-password', { token, password: 'fresh start here' })).json.error, 'link-expired');
+});
+
+test('easy passwords are refused', async () => {
+  for (const password of ['password123', 'Yuktaha@2027', '9876543210', 'aaaaaaaaaa']) {
+    assert.equal((await call('POST', '/api/auth/signup', { ...person(), password })).json.field, 'password', password);
+  }
+});
+
+test('mail to unconfirmed addresses never carries text the sender typed', async () => {
+  const p = { ...person(), name: 'Win a phone at evil.test' };
+  await call('POST', '/api/auth/signup', p);
+  assert.deepEqual(Object.keys(await mailed('code', p.email)), ['code']);
+});
+
+test('someone added to a team can leave it before it is paid, and enter with their own', async () => {
+  const event = await makeEvent({ teamMin: 2 });
+  const [a, b] = [await account(), await account()];
+  const asMember = { name: b.name, email: b.email, phone: b.phone, college: b.college };
+  const { id } = (await join(event, a, [asMember, member()])).json.registration;
+  assert.equal((await join(event, b, [member()])).json.error, 'already-registered');
+  assert.equal((await call('POST', `/api/me/registrations/${id}/leave`, undefined, a.cookie)).status, 409);
+  assert.equal((await call('POST', `/api/me/registrations/${id}/leave`, undefined, b.cookie)).status, 204);
+  assert.equal(await seats(event), 2);
+  assert.equal((await join(event, b, [member()])).status, 201);
+  assert.equal(await seats(event), 4);
+});
+
+test('one account cannot hold seats without limit', async () => {
+  const a = await account();
+  for (let i = 0; i < 10; i++) assert.equal((await join(await makeEvent(), a)).status, 201);
+  assert.equal((await join(await makeEvent(), a)).json.error, 'too-many-unpaid');
+});
+
+test('coordinators can remove an unpaid team, but only an admin a paid one', async () => {
+  const event = await makeEvent();
+  const a = await account();
+  const c = await account({ role: 'coordinator', events: [event.slug] });
+  const admin = await account({ role: 'admin' });
+  const { id } = (await join(event, a)).json.registration;
+  await Registration.updateOne({ _id: id }, { $set: { status: 'confirmed' } });
+  const remove = (who) => call('POST', `/api/staff/registrations/${id}/cancel`, { reason: 'Duplicate entry' }, who.cookie);
+  assert.equal((await remove(c)).status, 409);
+  assert.equal((await remove(admin)).status, 204);
+  assert.equal(await seats(event), 0);
+});
+
+test('sign-ups that never confirmed are deleted after a week', async () => {
+  const p = person();
+  await call('POST', '/api/auth/signup', p);
+  const kept = await account();
+  await User.updateMany({}, { $set: { updatedAt: new Date(Date.now() - 8 * 24 * 3600_000) } }, { timestamps: false });
+  assert.equal(await purgeUnconfirmed(), 1);
+  assert.ok(await User.exists({ email: kept.email }));
 });

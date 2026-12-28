@@ -8,7 +8,13 @@ const phone = z
   .string({ error: 'Enter a phone number.' })
   .transform((v) => v.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, ''))
   .refine((v) => /^[6-9]\d{9}$/.test(v), 'Enter a 10-digit Indian mobile number.');
-const password = z.string({ error: 'Enter a password.' }).min(8, 'Use at least 8 characters.').max(200, 'Use at most 200 characters.');
+// The passwords attackers try first.
+const common = /^(?:(?:password|passw0rd|p@ssw0rd|p@ssword|qwerty|qwertyui|qwertyuiop|asdfghjkl|iloveyou|welcome|admin|yuktaha|yukta|psgitech|abcdefgh|abc|india)[\W_]*\d*[\W_]*|\d{8,}|(.)\1+|1q2w3e4r(?:5t)?|a1b2c3d4)$/i;
+const password = z
+  .string({ error: 'Enter a password.' })
+  .min(8, 'Use at least 8 characters.')
+  .max(200, 'Use at most 200 characters.')
+  .refine((v) => !common.test(v), 'That password is too easy to guess. Try a few unrelated words.');
 
 export const signup = z.object({
   name: text('your name', 2, 80),
@@ -20,6 +26,7 @@ export const signup = z.object({
   password,
 });
 export const login = z.object({ email, password: z.string({ error: 'Enter your password.' }).min(1, 'Enter your password.').max(200) });
+export const loginCode = z.object({ step: z.string().regex(/^[\w-]{20,100}$/, 'Log in again.'), code: z.string({ error: 'Enter the code.' }).trim().regex(/^\d{6}$/, 'The code has 6 digits.') });
 export const code = z.object({ code: z.string({ error: 'Enter the code.' }).trim().regex(/^\d{6}$/, 'The code has 6 digits.') });
 export const forgot = z.object({ email });
 export const reset = z.object({ token: z.string().regex(/^[\w-]{20,100}$/, 'This link is not valid.'), password });
@@ -33,7 +40,7 @@ export const register = z.object({
 });
 
 export const checkin = z
-  .object({ event: z.string().max(100), code: z.string().trim().max(60).optional(), registration: z.string().regex(/^[a-f\d]{24}$/).optional(), email: email.optional() })
+  .object({ event: z.string().max(100), code: z.string().trim().max(60).optional(), scanned: z.boolean().default(false), registration: z.string().regex(/^[a-f\d]{24}$/).optional(), email: email.optional() })
   .refine((v) => v.code || (v.registration && v.email), 'Scan a pass or choose a team member.');
 
 export const eventPatch = z
@@ -51,4 +58,5 @@ export const eventPatch = z
   .partial();
 
 export const role = z.object({ email, role: z.enum(['user', 'coordinator', 'admin']), events: z.array(z.string().max(100)).max(100).default([]) });
+export const cancel = z.object({ reason: text('a reason', 3, 200) });
 export const offline = z.object({ note: text('how the payment was made', 3, 200) });

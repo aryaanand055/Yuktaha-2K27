@@ -6,8 +6,15 @@ import { User } from './db.js';
 import { HttpError } from './http.js';
 
 const scrypt = promisify(crypto.scrypt);
-const COOKIE = 'yk_session';
+const secure = config.siteUrl.startsWith('https://');
+// The __Host- prefix stops other sites under the same college domain from planting a login cookie.
+const COOKIE = secure ? '__Host-yk_session' : 'yk_session';
 const WEEK = 7 * 24 * 3600;
+const HALF_DAY = 12 * 3600;
+// Separate keys, so a flaw in one use of the secret does not expose the other.
+const key = (use) => Buffer.from(crypto.hkdfSync('sha256', config.jwtSecret, '', use, 32));
+const sessionKey = key('yuktaha session');
+const passKey = key('yuktaha pass');
 const N = 2 ** 15;
 const SCRYPT = { N, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 
@@ -24,11 +31,15 @@ export async function checkPassword(password, stored) {
   return crypto.timingSafeEqual(actual, Buffer.from(key, 'base64'));
 }
 
-const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: config.siteUrl.startsWith('https://'), path: '/' };
+const cookieOptions = { httpOnly: true, sameSite: 'lax', secure, path: '/' };
+
+export const isStaff = (user) => user.role !== 'user';
 
 export function signIn(res, user) {
-  const token = jwt.sign({ sub: String(user._id), v: user.tokenVersion }, config.jwtSecret, { expiresIn: WEEK });
-  res.cookie(COOKIE, token, { ...cookieOptions, maxAge: WEEK * 1000 });
+  // Staff can see participants' details, so their logins are shorter.
+  const expiresIn = isStaff(user) ? HALF_DAY : WEEK;
+  const token = jwt.sign({ sub: String(user._id), v: user.tokenVersion }, sessionKey, { expiresIn });
+  res.cookie(COOKIE, token, { ...cookieOptions, maxAge: expiresIn * 1000 });
 }
 export const signOut = (res) => res.clearCookie(COOKIE, cookieOptions);
 
@@ -37,7 +48,7 @@ export async function loadUser(req) {
   if (!token) return null;
   let claims;
   try {
-    claims = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
+    claims = jwt.verify(token, sessionKey, { algorithms: ['HS256'] });
   } catch {
     return null;
   }
@@ -64,13 +75,14 @@ export const requireRole = (...roles) => (req, _res, next) => {
 export const canManage = (user, slug) =>
   user.role === 'admin' || (user.role === 'coordinator' && user.events.includes(slug));
 
-const mac = (id) => crypto.createHmac('sha256', config.jwtSecret).update(`pass:${id}`).digest('base64url').slice(0, 16);
+const mac = (id) => crypto.createHmac('sha256', passKey).update(`pass:${id}`).digest('base64url').slice(0, 16);
 export const passCode = (yuktahaId) => `${yuktahaId}.${mac(yuktahaId)}`;
 
-// Accepts a scanned pass, which must carry a valid signature, or an ID typed by staff.
-export function readPass(code) {
+// A scanned pass must carry a valid signature. IDs run in sequence, so a QR code holding only an ID
+// proves nothing. Staff may still type an ID after looking at the person's college ID.
+export function readPass(code, scanned) {
   const [id, sig] = code.trim().split('.');
-  if (sig === undefined) return id.toUpperCase();
+  if (sig === undefined) return scanned ? null : id.toUpperCase();
   const expected = Buffer.from(mac(id));
   const given = Buffer.from(sig);
   return given.length === expected.length && crypto.timingSafeEqual(given, expected) ? id : null;
@@ -80,3 +92,7 @@ export const publicUser = (u) => ({
   yuktahaId: u.yuktahaId, name: u.name, email: u.email, phone: u.phone, college: u.college,
   department: u.department, year: u.year, emailVerified: u.emailVerified, role: u.role, events: u.events,
 });
+
+// Sign-ups that never confirmed their email are not kept.
+export const purgeUnconfirmed = async () =>
+  (await User.deleteMany({ emailVerified: false, updatedAt: { $lt: new Date(Date.now() - WEEK * 1000) } })).deletedCount;

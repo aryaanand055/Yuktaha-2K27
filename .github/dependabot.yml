@@ -1,0 +1,6 @@
+version: 2
+updates:
+  - { package-ecosystem: npm, directory: /api, schedule: { interval: weekly }, groups: { all: { patterns: ['*'] } } }
+  - { package-ecosystem: npm, directory: /web, schedule: { interval: weekly }, groups: { all: { patterns: ['*'] } } }
+  - { package-ecosystem: docker, directories: [/api, /web], schedule: { interval: weekly } }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly } }

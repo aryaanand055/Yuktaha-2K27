@@ -28,6 +28,11 @@ export async function createRegistration(event, leader, { teamName, members }) {
     throw new HttpError(400, 'repeated-member', 'Each team member needs their own email address.');
   }
 
+  // Stops one account holding seats all over the fest without paying.
+  if ((await Registration.countDocuments({ leader: leader._id, status: 'pending' })) >= 10) {
+    throw new HttpError(409, 'too-many-unpaid', 'You have 10 unpaid registrations. Pay for one or cancel one first.');
+  }
+
   // Take the seats and check the limit in one step, so the last seat can only go once.
   const seated = await changeSeats(event._id, team.length, {
     status: 'open',
@@ -121,6 +126,20 @@ export async function release(regId, status, guard = {}) {
   );
   if (reg) await changeSeats(reg.event, -reg.members.length);
   return reg;
+}
+
+// Lets someone out of an unpaid team they were added to, so nobody can block them from entering.
+export async function leaveTeam(regId, email) {
+  const reg = await Registration.findOneAndUpdate(
+    { _id: regId, active: true, status: 'pending', stage: 0, 'members.email': email, 'members.0.email': { $ne: email } },
+    { $pull: { members: { email } } },
+    { returnDocument: 'after' },
+  );
+  if (!reg) return false;
+  await changeSeats(reg.event, -1);
+  const event = await Event.findById(reg.event);
+  if (reg.members.length < event.teamMin) await release(reg._id, 'cancelled');
+  return true;
 }
 
 // Confirms payments nobody came back to check, then frees seats whose hold ran out.

@@ -38,12 +38,12 @@ docker compose exec api node scripts/make-admin.js you@example.com  # after sign
 
 **When yuktaha.psgitech.ac.in is active:**
 
-1. Give the reverse proxy the settings in `deploy/reverse-proxy.conf` and the certificate.
+1. Point the reverse proxy, which holds the certificate, at port 8080.
 2. Set `SITE_URL=https://yuktaha.psgitech.ac.in` and `SMTP_URL` in `.env`, then run `docker compose up -d`. Logins and forms are refused from any other address.
 
 If the reverse proxy runs on the same machine, `.env` is already right. If it runs on another machine, set `WEB_PORT=8080`, put the proxy's address in `TRUSTED_PROXY`, and use the firewall to let only the proxy reach port 8080. Docker Desktop on Windows or Mac may hide the proxy's own address, in which case keep `TRUSTED_PROXY=172.30.27.1`. To check, open the site from two devices and run `docker compose logs web`: each line should start with a different visitor's address, not the proxy's.
 
-The proxy must replace the `X-Forwarded-For` header with the visitor's address, as the sample does. If it does not, everyone shares one set of rate limits and sign-ups get blocked.
+The proxy must replace the `X-Forwarded-For` header with the visitor's address (in nginx: `proxy_set_header X-Forwarded-For $remote_addr;`). If it does not, everyone shares one set of rate limits and sign-ups get blocked.
 
 **More capacity:** `docker compose up -d --scale api=6 --no-recreate`. nginx finds new copies within five seconds. One copy per CPU core is a good ceiling. To spread over several machines, run MongoDB and Redis on one of them and point `MONGO_URL` and `REDIS_URL` at it.
 

@@ -9,7 +9,8 @@ export function Header() {
       <Link className="brand" to="/"><img src="/feather.svg" alt="" width="34" height="34" />Yuktaha 2K27</Link>
       <nav aria-label="Main">
         <NavLink to="/events">Events</NavLink>
-        {user && user.role !== 'user' && <NavLink to="/staff">Staff</NavLink>}
+        {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
+        {user && !['user', 'admin'].includes(user.role) && <NavLink to="/staff">Staff</NavLink>}
         {user ? <NavLink to="/me">My pass</NavLink> : <NavLink to="/login">Log in</NavLink>}
       </nav>
     </header>

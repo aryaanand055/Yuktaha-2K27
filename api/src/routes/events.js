@@ -39,6 +39,8 @@ events.post('/:slug/register', requireUser, requireVerified, async (req, res) =>
   const event = await Event.findOne({ slug: req.params.slug });
   if (!event) throw new HttpError(404, 'not-found', 'There is no event at this address.');
   if (event.teamMax > 1 && !data.teamName) throw new HttpError(400, 'invalid', 'Enter a team name.', { field: 'teamName' });
+  // Each member gets an email, so cap how many one account can cause.
+  if (data.members.length) await limit(`invites:${req.user._id}`, 80, 24 * 3600, data.members.length);
   const reg = await createRegistration(event, req.user, data);
   res.status(201).json({ registration: { id: String(reg._id), status: reg.status } });
 });

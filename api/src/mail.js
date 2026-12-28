@@ -16,6 +16,18 @@ const templates = {
     subject: 'Reset your Yuktaha password',
     text: `Choose a new password here:\n${config.siteUrl}/reset-password?token=${d.token}\n\nThe link works once, for 30 minutes. If you did not ask for this, ignore this email.`,
   }),
+  invite: (d) => ({
+    subject: `Approve your place in ${d.event}`,
+    text: `${d.leader} has added you to ${d.team ? `the team “${d.team}”` : 'their team'} for ${d.event} at Yuktaha 2K27.\n\nLog in with this email address, or sign up with it, then approve or decline your place:\n${config.siteUrl}/me\n\nYou can enter the event only after you approve. If you do not know this person, decline or ignore this email.`,
+  }),
+  declined: (d) => ({
+    subject: `${d.member} declined your team for ${d.event}`,
+    text: `Hi ${d.name},\n\n${d.member} has declined their place on your team for ${d.event}. Your team still holds the place, so you can add someone else:\n${config.siteUrl}/me`,
+  }),
+  teamReady: (d) => ({
+    subject: `Your team for ${d.event} is complete`,
+    text: `Hi ${d.name},\n\nEveryone on your team for ${d.event} has approved their place, so your team list is final.\n${config.siteUrl}/me`,
+  }),
   pending: (d) => ({
     subject: `Pay to confirm your place in ${d.event}`,
     text: `Hi ${d.name},\n\nWe are holding seats for your team in ${d.event} for ${config.holdHours} hours. Pay with the phone number on your Yuktaha account, then check the payment from your pass:\n${config.siteUrl}/me`,

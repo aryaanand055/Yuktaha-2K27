@@ -1,30 +1,64 @@
 import QRCode from 'qrcode';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { api, post, rupees } from '../api.js';
 import { useAction, useLoad, useSession, useTitle } from '../hooks.jsx';
+import { Team } from '../Team.jsx';
 import { Loading, Problem } from '../ui.jsx';
 
 const when = (iso) => new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
+function Invitation({ reg, reload }) {
+  const { busy, error, run } = useAction();
+  const answer = (path) => run(async () => {
+    await post(`/me/registrations/${reg.id}/${path}`);
+    await reload();
+  });
+  return (
+    <li className="entry invitation">
+      <h3>{reg.leaderName} added you to {reg.teamName ? `“${reg.teamName}”` : 'their team'} for {reg.event.title}</h3>
+      <p>Approve to keep your place. You cannot enter the event without approving, and you can be on only one team for it.</p>
+      <div className="actions">
+        <button className="button" disabled={busy} onClick={() => answer('approve')}>Approve</button>
+        <button className="button quiet" disabled={busy} onClick={() => window.confirm(`Decline your place in ${reg.event.title}?`) && answer('decline')}>Decline</button>
+        <Link className="link" to={`/events/${reg.event.slug}`}>Read about the event</Link>
+      </div>
+      <Problem error={error} />
+    </li>
+  );
+}
+
 function Entry({ reg, payUrl, phone, reload }) {
   const { busy, error, run } = useAction();
   const [result, setResult] = useState(null);
+  const paying = useRef(false);
   const unpaid = reg.status === 'pending' || reg.status === 'expired';
-  const check = () => run(async () => {
+  const check = useCallback(() => run(async () => {
     const { paid } = await post(`/me/registrations/${reg.id}/check-payment`);
     if (paid) await reload();
-    else setResult(`No payment from ${phone} has reached us yet. If you have just paid, wait a few minutes and check again.`);
-  });
+    else setResult(`No payment from ${phone} has reached us yet. If you have just paid, you can close this page: we keep checking and will email you.`);
+  }), [run, reg.id, reload, phone]);
+  const goToPay = () => {
+    paying.current = true;
+    post(`/me/registrations/${reg.id}/paying`).catch(() => {}); // only makes the checks more frequent
+  };
+  // Coming back from the payment page checks by itself.
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== 'visible' || !paying.current) return;
+      paying.current = false;
+      check();
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [check]);
   const cancel = () => run(async () => {
     if (!window.confirm(`Give up your seats in ${reg.event.title}?`)) return;
-    await api(`/me/registrations/${reg.id}`, { method: 'DELETE' });
-    await reload();
-  });
-  const leave = () => run(async () => {
-    if (!window.confirm(`Leave this team for ${reg.event.title}? If the team becomes too small, its registration is cancelled.`)) return;
-    await post(`/me/registrations/${reg.id}/leave`);
-    await reload();
+    try {
+      await api(`/me/registrations/${reg.id}`, { method: 'DELETE' });
+    } finally {
+      await reload(); // it may turn out that the payment has arrived
+    }
   });
   return (
     <li className={`entry ${reg.status}`}>
@@ -32,15 +66,10 @@ function Entry({ reg, payUrl, phone, reload }) {
         <h3><Link to={`/events/${reg.event.slug}`}>{reg.event.title}</Link></h3>
         <span className="status">{{ confirmed: 'Confirmed', pending: 'Payment due', expired: 'Seats released' }[reg.status]}</span>
       </div>
-      <p>{[reg.teamName, reg.stage, reg.members.map((m) => m.name).join(', ')].filter(Boolean).join('. ')}</p>
+      <p>{[reg.teamName, reg.stage, !reg.isLeader && reg.members.map((m) => m.name).join(', ')].filter(Boolean).join('. ')}</p>
       <p className="muted">{[reg.event.date, reg.event.time, reg.event.venue].filter(Boolean).join(', ') || 'Time and venue to be announced'}</p>
-      {unpaid && !reg.isLeader && (
-        <>
-          <p>Your team leader needs to pay for this entry.</p>
-          {reg.status === 'pending' && reg.holdUntil && <button className="link" onClick={leave} disabled={busy}>Leave this team</button>}
-          <Problem error={error} />
-        </>
-      )}
+      {reg.isLeader && (reg.members.length > 1 || reg.emptyPlaces > 0 || reg.canGrow) && <Team reg={reg} reload={reload} />}
+      {unpaid && !reg.isLeader && <p>Your team leader needs to pay for this entry.</p>}
       {unpaid && reg.isLeader && (
         <div className="pay">
           <p>
@@ -52,7 +81,7 @@ function Entry({ reg, payUrl, phone, reload }) {
             <>
               <p>On the portal, choose <strong>{reg.event.title}</strong> and use the phone number <strong>{phone}</strong>.</p>
               <div className="actions">
-                {reg.status === 'pending' && <a className="button" href={payUrl} target="_blank" rel="noopener">Pay on the PSG portal</a>}
+                {reg.status === 'pending' && <a className="button" href={payUrl} target="_blank" rel="noopener" onClick={goToPay}>Pay on the PSG portal</a>}
                 <button className="button quiet" onClick={check} disabled={busy}>{busy ? 'Checking…' : 'Check my payment'}</button>
               </div>
             </>
@@ -81,6 +110,7 @@ export default function Me() {
   };
   if (error) return <div className="wrap"><Problem error={error} retry={reload} /></div>;
   if (!data) return <Loading />;
+  const sorted = data.registrations.toSorted((a, b) => b.invited - a.invited);
   return (
     <div className="wrap me">
       <aside className="pass">
@@ -94,7 +124,7 @@ export default function Me() {
         <h2>Your events</h2>
         {state?.registered && <p className="note" role="status">You are registered for {state.registered}.</p>}
         {data.registrations.length ? (
-          <ul className="entries">{data.registrations.map((r) => <Entry key={r.id} reg={r} payUrl={data.payUrl} phone={user.phone} reload={reload} />)}</ul>
+          <ul className="entries">{sorted.map((r) => (r.invited ? <Invitation key={r.id} reg={r} reload={reload} /> : <Entry key={r.id} reg={r} payUrl={data.payUrl} phone={user.phone} reload={reload} />))}</ul>
         ) : <p>You have not registered for anything yet. <Link to="/events">Choose an event</Link></p>}
         <p><button className="link" onClick={logout}>Log out</button></p>
       </section>

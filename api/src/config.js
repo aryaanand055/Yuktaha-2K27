@@ -21,6 +21,8 @@ export const config = {
     baseUrl: (env.EMS_BASE_URL ?? 'https://events.psginstitutions.in').replace(/\/$/, ''),
     // Each season gets its own event ID on the PSG payment portal.
     eventId: env.EMS_EVENT_ID ?? '',
+    // Shared with the portal's team. The webhook stays off until it is set.
+    webhookSecret: env.EMS_WEBHOOK_SECRET ?? '',
   },
   // How long an unpaid team keeps its seats.
   holdHours: Number(env.SEAT_HOLD_HOURS ?? 48),
@@ -32,6 +34,9 @@ if (production && config.jwtSecret.length < 32) {
 // Until there is a mail account, a site that only this machine can open prints its emails in the worker's log.
 config.printMail = !config.smtpUrl && (!production || local.test(config.siteUrl));
 
+if (config.ems.webhookSecret && config.ems.webhookSecret.length < 32) {
+  throw new Error('EMS_WEBHOOK_SECRET must be at least 32 characters');
+}
 // Over plain HTTP, anyone on the same Wi-Fi could read passwords and take over logins.
 if (production && !config.siteUrl.startsWith('https://') && !local.test(config.siteUrl)) {
   throw new Error('SITE_URL must start with https://');

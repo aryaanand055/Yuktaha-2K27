@@ -84,10 +84,16 @@ const registrationSchema = new Schema(
         email: String,
         phone: String,
         college: String,
+        // Set when the person logs in and approves being on the team.
+        approvedAt: Date,
         checkedInAt: Date,
         checkedInBy: String,
       },
     ],
+    // Places the team holds and pays for. More than members.length while a place waits to be filled.
+    size: { type: Number, required: true },
+    // People who turned the invitation down, so the leader can see why a place is empty.
+    declined: [{ _id: false, name: String, at: Date }],
     stage: { type: Number, default: 0 },
     status: { type: String, enum: ['pending', 'confirmed', 'cancelled', 'expired'], required: true },
     // True while the team occupies seats. Backs the one-entry-per-person index.
@@ -117,14 +123,63 @@ const paymentSchema = new Schema(
     method: { type: String, enum: ['ems', 'offline'], required: true },
     // Set for portal payments: `${phone}:${paymentId}`, so one payment confirms one team.
     emsKey: String,
+    // Set for payments recorded by an admin: the receipt or UPI number, so none is entered twice.
+    how: { type: String, enum: ['cash', 'upi', 'bank'] },
+    reference: String,
     note: String,
     recordedBy: String,
   },
   { timestamps: true },
 );
 paymentSchema.index({ emsKey: 1 }, { unique: true, partialFilterExpression: { emsKey: { $type: 'string' } } });
+paymentSchema.index({ reference: 1 }, { unique: true, partialFilterExpression: { reference: { $type: 'string' } } });
+paymentSchema.index({ createdAt: -1 });
 paymentSchema.index({ registration: 1, stage: 1 }, { unique: true });
 export const Payment = mongoose.model('Payment', paymentSchema);
+
+// Every call the payment portal makes to our webhook. Its own ID is the key, so a repeat is recognised.
+const hookSchema = new Schema({
+  _id: String,
+  phone: { type: String, required: true },
+  paymentId: Number,
+  receiptNo: String,
+  amount: Number,
+  state: { type: String, enum: ['received', 'confirmed', 'problem'], default: 'received' },
+  at: { type: Date, default: Date.now },
+});
+hookSchema.index({ at: -1 });
+export const Hook = mongoose.model('Hook', hookSchema);
+
+// Rows of the portal's own payment report, which has the amounts and receipt numbers.
+const receiptSchema = new Schema({
+  _id: String,
+  name: String,
+  phone: { type: String, required: true },
+  email: String,
+  entry: { type: String, required: true },
+  amount: { type: Number, required: true },
+  paidAt: Date,
+  importedBy: String,
+  importedAt: { type: Date, default: Date.now },
+});
+export const Receipt = mongoose.model('Receipt', receiptSchema);
+
+// Something about money that a person has to look at. The key stops the same problem being listed twice.
+const issueSchema = new Schema({
+  _id: String,
+  kind: { type: String, required: true },
+  event: String,
+  registration: Schema.Types.ObjectId,
+  phone: String,
+  message: { type: String, required: true },
+  open: { type: Boolean, default: true },
+  at: { type: Date, default: Date.now },
+  resolvedAt: Date,
+  resolvedBy: String,
+  note: String,
+});
+issueSchema.index({ open: 1, at: -1 });
+export const Issue = mongoose.model('Issue', issueSchema);
 
 // What staff did, and when. The API only ever adds to this.
 const auditSchema = new Schema({
@@ -141,7 +196,7 @@ export const Audit = mongoose.model('Audit', auditSchema);
 export async function connectDb() {
   await mongoose.connect(config.mongoUrl, { maxPoolSize: 20, autoIndex: false });
   // Registration safety depends on these indexes, so finish building them before serving.
-  await Promise.all([User, Event, Registration, Payment, Audit].map((m) => m.createIndexes()));
+  await Promise.all([User, Event, Registration, Payment, Audit, Hook, Receipt, Issue].map((m) => m.createIndexes()));
 }
 
 export async function nextSeq(name) {

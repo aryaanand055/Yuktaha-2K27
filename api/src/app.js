@@ -8,12 +8,14 @@ import { auth } from './routes/auth.js';
 import { events } from './routes/events.js';
 import { me } from './routes/me.js';
 import { staff } from './routes/staff.js';
+import { webhook } from './routes/webhook.js';
 
 export const app = express();
 app.set('trust proxy', 1); // nginx is the only hop in front of us
 app.disable('x-powered-by'); // nginx adds the security headers
-app.set('query parser', false); // no route reads the query string
-app.use(express.json({ limit: '64kb' }));
+app.set('query parser', 'simple');
+// The webhook signature covers the exact bytes that were sent.
+app.use(express.json({ limit: '64kb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
 app.use(cookieParser());
 
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
@@ -39,6 +41,7 @@ api.use('/auth', auth);
 api.use('/events', events);
 api.use('/me', me);
 api.use('/staff', staff);
+api.use('/payments/webhook', webhook);
 api.use(() => {
   throw new HttpError(404, 'not-found', 'There is nothing at this address.');
 });

@@ -20,6 +20,7 @@ const ResetPassword = page('ResetPassword');
 const Me = page('Me');
 const Staff = page('Staff');
 const StaffEvent = page('StaffEvent');
+const Admin = page('Admin');
 const CheckIn = page('CheckIn');
 const NotFound = page('NotFound');
 
@@ -53,6 +54,7 @@ createRoot(document.getElementById('root')).render(
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/me" element={<Private><Me /></Private>} />
               <Route path="/staff" element={<Private staff><Staff /></Private>} />
+              <Route path="/admin/:tab?" element={<Private staff="admin"><Admin /></Private>} />
               <Route path="/staff/events/:slug" element={<Private staff><StaffEvent /></Private>} />
               <Route path="/staff/check-in/:slug" element={<Private staff><CheckIn /></Private>} />
               <Route path="*" element={<NotFound />} />

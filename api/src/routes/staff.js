@@ -1,17 +1,20 @@
 import { Router } from 'express';
 import { canManage, publicUser, readPass, requireRole, requireUser, requireVerified } from '../auth.js';
-import { Audit, Event, Registration, User } from '../db.js';
+import { Event, Registration, User } from '../db.js';
 import { body, HttpError } from '../http.js';
 import { notify } from '../queue.js';
-import { amountDue, confirmPayment, release } from '../registrations.js';
+import { audit } from '../audit.js';
+import { csv } from '../csv.js';
+import { checkPayment, confirmPayment, raiseIssue } from '../payments.js';
+import { amountDue, release } from '../registrations.js';
+import { removeMember } from '../teams.js';
+import { admin as adminRoutes } from './admin.js';
 import * as schema from '../schemas.js';
 
 export const staff = Router();
 staff.use(requireUser, requireVerified, requireRole('coordinator', 'admin'));
 const admin = requireRole('admin');
 
-const audit = (req, action, target, detail) =>
-  Audit.create({ actor: req.user.email, action, target, detail, ip: req.ip }).catch((err) => console.error('audit:', action, err.message));
 const teamName = (reg) => `${reg.event.slug}: ${reg.teamName || reg.members[0].name} (${reg._id})`;
 
 async function managedEvent(req, slug) {
@@ -53,26 +56,20 @@ staff.get('/events/:slug/registrations', async (req, res) => {
   res.json({
     registrations: (await rows(event)).map((r) => ({
       id: String(r._id), teamName: r.teamName, status: r.status, stage: r.stage, stageName: event.stages[r.stage]?.name,
-      canAdvance: r.status === 'confirmed' && r.stage < event.stages.length - 1, members: r.members, createdAt: r.createdAt,
+      canAdvance: r.status === 'confirmed' && r.stage < event.stages.length - 1, members: r.members, size: r.size, createdAt: r.createdAt,
     })),
   });
 });
 
-// Spreadsheets run cells that start with these characters as formulas.
-const cell = (v) => {
-  const s = String(v ?? '');
-  return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`;
-};
-
 staff.get('/events/:slug/registrations.csv', async (req, res) => {
   const event = await managedEvent(req, req.params.slug);
-  const lines = [['Team', 'Status', 'Round', 'Team fee', 'Name', 'Email', 'Phone', 'College', 'Checked in']];
+  const lines = [['Team', 'Status', 'Round', 'Team fee', 'Name', 'Email', 'Phone', 'College', 'Approved', 'Checked in']];
   for (const r of await rows(event)) {
     // The fee goes on the leader's row only, so that adding up the column gives the right total.
-    for (const [i, m] of r.members.entries()) lines.push([r.teamName, r.status, event.stages[r.stage]?.name, i ? '' : amountDue(event, r), m.name, m.email, m.phone, m.college, m.checkedInAt?.toISOString()]);
+    for (const [i, m] of r.members.entries()) lines.push([r.teamName, r.status, event.stages[r.stage]?.name, i ? '' : amountDue(event, r), m.name, m.email, m.phone, m.college, m.approvedAt ? 'Yes' : 'No', m.checkedInAt?.toISOString()]);
   }
-  await audit(req, 'export', event.slug, { teams: lines.length - 1 });
-  res.attachment(`${event.slug}.csv`).type('text/csv').send('\ufeff' + lines.map((l) => l.map(cell).join(',')).join('\r\n'));
+  await audit(req, 'export', event.slug, { people: lines.length - 1 });
+  csv(res, event.slug, lines);
 });
 
 staff.post('/checkin', async (req, res) => {
@@ -89,7 +86,8 @@ staff.post('/checkin', async (req, res) => {
   const reg = await Registration.findOne(match);
   if (!reg) throw new HttpError(404, 'not-registered', `Not registered for ${event.title}.`);
   const member = reg.members.find((m) => m.email === email);
-  if (reg.status !== 'confirmed') throw new HttpError(409, 'unpaid', `${member.name} has not paid yet.`);
+  if (reg.status !== 'confirmed') throw new HttpError(409, 'unpaid', `${member.name}’s team has not paid yet.`);
+  if (!member.approvedAt) throw new HttpError(409, 'not-approved', `${member.name} has not approved their place in this team. Ask them to log in, open My pass and approve it.`);
   const done = await Registration.updateOne(
     { _id: reg._id, status: 'confirmed', members: { $elemMatch: { email, checkedInAt: { $exists: false } } } },
     { $set: { 'members.$.checkedInAt': new Date(), 'members.$.checkedInBy': req.user.email } },
@@ -113,12 +111,27 @@ staff.post('/registrations/:id/advance', async (req, res) => {
   res.status(204).end();
 });
 
+staff.post('/registrations/:id/check-payment', async (req, res) => {
+  const reg = await managedRegistration(req);
+  if (reg.status === 'cancelled') throw new HttpError(409, 'cancelled', 'This registration was cancelled.');
+  res.json({ paid: (await checkPayment(reg, reg.event)).paid });
+});
+
 staff.post('/registrations/:id/confirm-offline', admin, async (req, res) => {
-  const { note } = body(schema.offline, req);
+  const payment = body(schema.offline, req);
   const reg = await managedRegistration(req);
   if (reg.status !== 'pending') throw new HttpError(409, 'not-pending', 'This team is not waiting for a payment.');
-  await confirmPayment(reg, reg.event, { method: 'offline', note, recordedBy: req.user.email });
-  await audit(req, 'record payment', teamName(reg), { note });
+  await confirmPayment(reg, reg.event, { method: 'offline', ...payment, recordedBy: req.user.email });
+  await audit(req, 'record payment', teamName(reg), { ...payment, amount: amountDue(reg.event, reg) });
+  res.status(204).end();
+});
+
+// Opens up a place after someone approved by mistake. The leader can then add someone else.
+staff.post('/registrations/:id/members/remove', async (req, res) => {
+  const { email, reason } = body(schema.removeMember, req);
+  const reg = await managedRegistration(req);
+  await removeMember(reg, email);
+  await audit(req, 'remove member', teamName(reg), { email, reason });
   res.status(204).end();
 });
 
@@ -129,6 +142,9 @@ staff.post('/registrations/:id/cancel', async (req, res) => {
   const allowed = req.user.role === 'admin' ? ['pending', 'confirmed'] : ['pending'];
   if (!(await release(reg._id, 'cancelled', { status: { $in: allowed } }))) {
     throw new HttpError(409, 'cannot-cancel', 'Only an admin can remove a team that has paid.');
+  }
+  if (reg.status === 'confirmed' && amountDue(reg.event, reg)) {
+    await raiseIssue(`refund:${reg._id}`, { kind: 'refund', event: reg.event, reg, phone: reg.members[0].phone, message: `${reg.event.title}, ${reg.teamName || reg.members[0].name}: removed after paying ₹${amountDue(reg.event, reg)}. Decide whether to refund them.` });
   }
   await audit(req, 'remove team', teamName(reg), { reason, was: reg.status });
   res.status(204).end();
@@ -168,6 +184,4 @@ staff.get('/team', admin, async (_req, res) => {
   res.json({ users: users.map(publicUser) });
 });
 
-staff.get('/audit', admin, async (_req, res) => {
-  res.json({ entries: await Audit.find({}, { _id: 0, __v: 0 }).sort({ at: -1 }).limit(200).lean() });
-});
+staff.use('/admin', admin, adminRoutes);

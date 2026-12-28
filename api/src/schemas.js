@@ -16,8 +16,13 @@ const password = z
   .max(200, 'Use at most 200 characters.')
   .refine((v) => !common.test(v), 'That password is too easy to guess. Try a few unrelated words.');
 
+// Names go into emails to people who did not ask for them, so they must not carry web addresses.
+const LINK = /[/:@<>]|www\.|\.(?:com|net|org|in|co|io|xyz|info|site|online|shop|link|app|me)\b/i;
+const plain = (field) => field.refine((v) => !LINK.test(v), 'Leave out web addresses and symbols such as / : @.');
+const name = (label) => plain(text(label, 2, 80));
+
 export const signup = z.object({
-  name: text('your name', 2, 80),
+  name: name('your name'),
   email,
   phone,
   college: text('your college', 2, 160),
@@ -31,10 +36,12 @@ export const code = z.object({ code: z.string({ error: 'Enter the code.' }).trim
 export const forgot = z.object({ email });
 export const reset = z.object({ token: z.string().regex(/^[\w-]{20,100}$/, 'This link is not valid.'), password });
 
+export const member = z.object({ name: name('the member’s name'), email, phone, college: text('the member’s college', 2, 160) });
+
 export const register = z.object({
-  teamName: z.string().trim().max(60, 'Shorten the team name to 60 characters.').optional(),
+  teamName: plain(z.string().trim().max(60, 'Shorten the team name to 60 characters.')).optional(),
   members: z
-    .array(z.object({ name: text('each member’s name', 2, 80), email, phone, college: text('each member’s college', 2, 160) }))
+    .array(member)
     .max(20)
     .default([]),
 });
@@ -59,4 +66,47 @@ export const eventPatch = z
 
 export const role = z.object({ email, role: z.enum(['user', 'coordinator', 'admin']), events: z.array(z.string().max(100)).max(100).default([]) });
 export const cancel = z.object({ reason: text('a reason', 3, 200) });
-export const offline = z.object({ note: text('how the payment was made', 3, 200) });
+export const offline = z.object({
+  how: z.enum(['cash', 'upi', 'bank'], { error: 'Choose how it was paid.' }),
+  // Written the same way each time, so the same receipt is recognised.
+  reference: text('the receipt or transaction number', 3, 60).transform((v) => v.toUpperCase().replace(/\s+/g, '')),
+  note: z.string().trim().max(200).optional(),
+});
+export const replace = z.object({ email, member });
+export const whom = z.object({ email });
+export const removeMember = z.object({ email, reason: text('a reason', 3, 200) });
+export const removePlace = z.object({ email: email.optional() });
+export const resolve = z.object({ note: text('what you did about it', 3, 300) });
+
+const reportText = z.coerce.string().trim().max(200);
+export const receipts = z.object({
+  rows: z
+    .array(
+      z.object({
+        receiptNo: reportText.min(1), name: reportText.default(''), email: reportText.toLowerCase().default(''), entry: reportText.min(1),
+        phone: z.coerce.string().transform((v) => v.replace(/\D/g, '').slice(-10)).refine((v) => v.length === 10, 'A phone number in the report is not 10 digits.'),
+        amount: z.coerce.number().min(0), paidAt: z.iso.datetime().nullish(),
+      }),
+    )
+    .min(1)
+    .max(150),
+});
+
+export const webhook = z.object({
+  id: z.coerce.string().trim().min(1).max(100),
+  phone,
+  paymentId: z.coerce.number().int().positive().optional(),
+  receiptNo: z.coerce.string().trim().max(100).optional(),
+  amount: z.coerce.number().min(0).optional(),
+});
+
+const search = z.string().trim().max(100).default('');
+const pageNo = z.coerce.number().int().min(1).max(10000).default(1);
+export const listRegistrations = z.object({
+  q: search, page: pageNo, event: z.string().max(100).default(''),
+  status: z.enum(['', 'pending', 'confirmed', 'expired', 'cancelled']).default(''),
+  team: z.enum(['', 'waiting', 'complete']).default(''),
+});
+export const listPayments = z.object({ q: search, page: pageNo, event: z.string().max(100).default(''), method: z.enum(['', 'ems', 'offline']).default('') });
+export const listPeople = z.object({ q: search, page: pageNo });
+export const listIssues = z.object({ page: pageNo, state: z.enum(['open', 'resolved']).default('open') });

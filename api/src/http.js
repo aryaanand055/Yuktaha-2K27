@@ -7,17 +7,20 @@ export class HttpError extends Error {
   }
 }
 
-export function body(schema, req) {
-  const parsed = schema.safeParse(req.body ?? {});
+export const body = (schema, req) => parse(schema, req.body);
+export const query = (schema, req) => parse(schema, req.query);
+
+function parse(schema, input) {
+  const parsed = schema.safeParse(input ?? {});
   if (parsed.success) return parsed.data;
   const issue = parsed.error.issues[0];
   throw new HttpError(400, 'invalid', issue.message, { field: issue.path.join('.') });
 }
 
 // Counts live in Redis, so the limit holds across every API copy.
-export async function limit(key, max, windowSeconds) {
+export async function limit(key, max, windowSeconds, cost = 1) {
   const name = `rl:${key}`;
-  const [[, count], [, ttl]] = await redis.multi().incr(name).ttl(name).exec();
+  const [[, count], [, ttl]] = await redis.multi().incrby(name, cost).ttl(name).exec();
   if (ttl < 0) await redis.expire(name, windowSeconds);
   if (count > max) {
     const wait = Math.max(1, Math.ceil((ttl > 0 ? ttl : windowSeconds) / 60));

@@ -16,6 +16,7 @@ x-api: &api
     SMTP_URL: ${SMTP_URL:-}
     MAIL_FROM: ${MAIL_FROM:-}
     EMS_EVENT_ID: ${EMS_EVENT_ID:-}
+    EMS_WEBHOOK_SECRET: ${EMS_WEBHOOK_SECRET:-}
     SEAT_HOLD_HOURS: ${SEAT_HOLD_HOURS:-48}
   depends_on:
     mongo: { condition: service_healthy }

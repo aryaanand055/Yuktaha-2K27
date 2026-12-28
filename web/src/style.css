@@ -207,6 +207,51 @@ th { white-space: nowrap; }
 .scan-result.warn { background: var(--yellow); }
 .scan-result.bad { background: var(--red); color: #fff; }
 
+/* Teams and approvals */
+.team { display: grid; gap: 0.6rem; margin-top: 0.4rem; justify-items: start; }
+.team ul { width: 100%; }
+.team li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 1rem; padding: 0.45rem 0; border-top: 1px solid var(--line); }
+.team-actions { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-left: auto; }
+.yes { color: var(--teal); font-weight: 600; }
+.wait { color: var(--red); font-weight: 600; }
+.member-form { display: grid; gap: 1rem; width: 100%; padding: 1rem; background: var(--tray); border-radius: 3px; }
+.member-form h4 { margin: 0; font-size: 1.1rem; }
+.entry.invitation { gap: 0.8rem; border-color: var(--red); }
+
+/* Admin */
+.members { display: grid; gap: 0.35rem; min-width: 17rem; }
+.members small { display: inline-block; margin-left: 0.5rem; }
+.link.small { padding: 0 0 0 0.5rem; font-size: 0.92rem; }
+.row-actions { display: grid; gap: 0.2rem; justify-items: start; min-width: 11rem; }
+td.row-actions { display: table-cell; }
+td.row-actions > * { display: block; }
+.record summary { padding: 0.4rem 0; font-size: inherit; font-weight: 400; text-decoration: underline; }
+.record form { display: grid; gap: 0.7rem; padding: 0.4rem 0 1rem; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 0.2rem 1.6rem; border-bottom: 1px solid var(--line); }
+.admin-tabs a { padding: 0.6rem 0; font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; }
+.admin-tabs a.active { border-color: var(--red); }
+.admin-filters { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.admin-filters input { flex: 1 1 260px; }
+.admin-filters select { flex: 0 1 auto; width: auto; max-width: 100%; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1px; margin: 0; background: var(--line); border: 1px solid var(--line); }
+.tiles div { display: grid; align-content: start; gap: 0.2rem; padding: 1rem 1.1rem; background: #fff; }
+.tiles dt { font-weight: 600; }
+.tiles dd { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.35; }
+.tiles dt + dd { color: var(--ink); font-size: 1.8rem; font-weight: 800; line-height: 1.1; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.4rem; }
+.days { margin: 0; padding: 1.1rem; background: #fff; }
+.days figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 1rem; }
+.days h3 { font-size: 1.15rem; }
+.bars { display: flex; height: 150px; margin-top: 1rem; border-bottom: 1px solid var(--muted); }
+.bars button { flex: 1; display: flex; align-items: flex-end; justify-content: center; min-width: 0; padding: 0 1px; border: 0; background: none; cursor: default; }
+.bars span { width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--teal); }
+.bars button:hover span, .bars button:focus-visible span { background: var(--ink); }
+.axis { display: flex; justify-content: space-between; margin-top: 0.3rem; color: var(--muted); font-size: 0.92rem; }
+.meter { display: inline-block; width: 90px; height: 8px; margin-right: 0.7rem; border-radius: 4px; background: var(--tray); overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--teal); }
+.pages { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.report { justify-items: start; }
+
 /* The footer is the striker strip on the side of the box. */
 .footer { padding: 2.6rem 0; color: #fff; background: radial-gradient(rgb(255 255 255 / 0.13) 1.5px, transparent 1.6px) 0 0 / 9px 9px, #3a1c2c; }
 .footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem 3rem; }

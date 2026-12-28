@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { feeText, post, rupees, teamSize } from '../api.js';
 import { useAction, useLoad, useSession, useTitle } from '../hooks.jsx';
+import { MemberFields } from '../MemberFields.jsx';
 import { Field, Loading, Problem } from '../ui.jsx';
 
 const blank = (college) => ({ key: crypto.randomUUID(), name: '', email: '', phone: '', college });
@@ -20,7 +21,7 @@ export default function Join() {
   if (!e) return <Loading />;
 
   const members = others ?? Array.from({ length: e.teamMin - 1 }, () => blank(user.college));
-  const edit = (key, field, value) => setOthers(members.map((m) => (m.key === key ? { ...m, [field]: value } : m)));
+  const edit = (key, next) => setOthers(members.map((m) => (m.key === key ? next : m)));
   const people = members.length + 1;
   const fee = e.fee * (e.feeUnit === 'person' ? people : 1);
 
@@ -48,12 +49,7 @@ export default function Join() {
       {members.map((m, i) => (
         <fieldset key={m.key}>
           <legend>Member {i + 2}</legend>
-          <div className="two">
-            <Field label="Name" required maxLength="80" value={m.name} onChange={(ev) => edit(m.key, 'name', ev.target.value)} name={`members.${i}.name`} error={error} />
-            <Field label="College" required maxLength="160" value={m.college} onChange={(ev) => edit(m.key, 'college', ev.target.value)} name={`members.${i}.college`} error={error} />
-            <Field label="Email" type="email" required value={m.email} onChange={(ev) => edit(m.key, 'email', ev.target.value)} name={`members.${i}.email`} error={error} hint="They get their own pass by signing up with this email." />
-            <Field label="Phone" type="tel" inputMode="numeric" required value={m.phone} onChange={(ev) => edit(m.key, 'phone', ev.target.value)} name={`members.${i}.phone`} error={error} />
-          </div>
+          <MemberFields value={m} onChange={(next) => edit(m.key, next)} at={`members.${i}.`} error={error} hint="We email them to approve. They must log in with this address." />
           {people > e.teamMin && <button type="button" className="link" onClick={() => setOthers(members.filter((x) => x.key !== m.key))}>Remove member {i + 2}</button>}
         </fieldset>
       ))}

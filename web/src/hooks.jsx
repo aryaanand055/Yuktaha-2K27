@@ -22,7 +22,7 @@ export function Private({ staff, children }) {
   const next = encodeURIComponent(pathname);
   if (!user) return <Navigate to={`/login?next=${next}`} replace />;
   if (!user.emailVerified) return <Navigate to={`/confirm-email?next=${next}`} replace />;
-  if (staff && user.role === 'user') return <Navigate to="/me" replace />;
+  if (staff && (user.role === 'user' || (staff === 'admin' && user.role !== 'admin'))) return <Navigate to="/me" replace />;
   return children;
 }
 

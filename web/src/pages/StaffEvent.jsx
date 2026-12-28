@@ -52,28 +52,90 @@ function Settings({ event, reload }) {
   );
 }
 
-function TeamRow({ reg, admin, reload }) {
+export const teamStatus = (reg) => ({ confirmed: 'Paid', pending: 'Unpaid', expired: 'Seats released', cancelled: 'Cancelled' })[reg.status];
+
+function RecordPayment({ reg, onDone }) {
   const { busy, error, run } = useAction();
-  const act = (question, fn) => window.confirm(question) && run(async () => { await fn(); await reload(); });
-  const offline = () => {
-    const note = window.prompt('How was this paid? For example: cash at desk 2, receipt 118.');
-    if (note) run(async () => { await post(`/staff/registrations/${reg.id}/confirm-offline`, { note }); await reload(); });
+  const submit = (e) => {
+    const { how, reference, note } = formData(e);
+    run(async () => {
+      await post(`/staff/registrations/${reg.id}/confirm-offline`, { how, reference, note: note || undefined });
+      await onDone();
+    });
   };
+  return (
+    <details className="record">
+      <summary>Record a payment</summary>
+      <form onSubmit={submit}>
+        <label className="field"><span>Paid by</span><select name="how"><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank transfer</option></select></label>
+        <Field label="Receipt or transaction number" name="reference" required maxLength="60" error={error} />
+        <Field label="Note (optional)" name="note" maxLength="200" error={error} />
+        {error && !error.field && <Problem error={error} />}
+        <button className="button" disabled={busy}>Mark as paid</button>
+      </form>
+    </details>
+  );
+}
+
+export function TeamActions({ reg, admin, reload }) {
+  const { busy, error, run } = useAction();
+  const [result, setResult] = useState(null);
+  const name = reg.teamName || reg.members[0].name;
+  const send = (path, body) => run(async () => {
+    const answer = await post(`/staff/registrations/${reg.id}/${path}`, body);
+    await reload();
+    return answer;
+  });
   const remove = () => {
-    const reason = window.prompt(`Remove ${reg.teamName || reg.members[0].name} and free their seats? Give the reason, which is kept on record.`);
-    if (reason) run(async () => { await post(`/staff/registrations/${reg.id}/cancel`, { reason }); await reload(); });
+    const reason = window.prompt(`Remove ${name} and free their seats? Give the reason, which is kept on record.`);
+    if (reason) send('cancel', { reason });
   };
+  const check = async () => {
+    const answer = await send('check-payment');
+    if (answer) setResult(answer.paid ? 'Paid' : 'The portal shows no payment yet.');
+  };
+  const active = reg.status === 'pending' || reg.status === 'confirmed';
+  return (
+    <div className="row-actions">
+      {reg.canAdvance && <button className="link" disabled={busy} onClick={() => window.confirm(`Move ${name} to the next round and email them?`) && send('advance')}>Qualify for next round</button>}
+      {(reg.status === 'pending' || reg.status === 'expired') && <button className="link" disabled={busy} onClick={check}>Check the portal</button>}
+      {result && <span role="status">{result}</span>}
+      {admin && reg.status === 'pending' && <RecordPayment reg={reg} onDone={reload} />}
+      {active && (admin || reg.status === 'pending') && <button className="link" disabled={busy} onClick={remove}>Remove team</button>}
+      <Problem error={error} />
+    </div>
+  );
+}
+
+export function Members({ reg, reload }) {
+  const { error, run } = useAction();
+  const takeOut = (m) => {
+    const reason = window.prompt(`Take ${m.name} out of the team? Their leader can then add someone else. Give the reason, which is kept on record.`);
+    if (reason) run(async () => { await post(`/staff/registrations/${reg.id}/members/remove`, { email: m.email, reason }); await reload(); });
+  };
+  const active = reg.status === 'pending' || reg.status === 'confirmed';
+  return (
+    <ul className="members">
+      {reg.members.map((m, i) => (
+        <li key={m.email}>
+          {m.name}, {m.college}, <a href={`tel:+91${m.phone}`}>{m.phone}</a>
+          <small className={m.approvedAt ? 'yes' : 'wait'}>{i === 0 ? 'Leader' : m.approvedAt ? 'Approved' : 'Waiting for approval'}{m.checkedInAt && ', checked in'}</small>
+          {active && i > 0 && !m.checkedInAt && <button className="link small" onClick={() => takeOut(m)}>Take out</button>}
+        </li>
+      ))}
+      {reg.size > reg.members.length && <li className="wait">{reg.size - reg.members.length} empty {reg.size - reg.members.length === 1 ? 'place' : 'places'}</li>}
+      <Problem error={error} />
+    </ul>
+  );
+}
+
+function TeamRow({ reg, admin, reload }) {
   return (
     <tr>
       <td><strong>{reg.teamName || reg.members[0].name}</strong><br />{reg.stageName}</td>
-      <td>{reg.members.map((m) => <div key={m.email}>{m.name}, {m.college}, <a href={`tel:+91${m.phone}`}>{m.phone}</a>{m.checkedInAt && ' (checked in)'}</div>)}</td>
-      <td>{reg.status === 'confirmed' ? 'Confirmed' : 'Unpaid'}</td>
-      <td>
-        {reg.canAdvance && <button className="link" disabled={busy} onClick={() => act(`Move ${reg.teamName || reg.members[0].name} to the next round and email them?`, () => post(`/staff/registrations/${reg.id}/advance`))}>Qualify for next round</button>}
-        {admin && reg.status === 'pending' && <button className="link" disabled={busy} onClick={offline}>Record a payment</button>}
-        {(admin || reg.status === 'pending') && <button className="link" disabled={busy} onClick={remove}>Remove team</button>}
-        <Problem error={error} />
-      </td>
+      <td><Members reg={reg} reload={reload} /></td>
+      <td>{teamStatus(reg)}</td>
+      <td><TeamActions reg={reg} admin={admin} reload={reload} /></td>
     </tr>
   );
 }

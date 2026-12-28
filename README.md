@@ -66,15 +66,32 @@ docker compose start api worker
 ## How registration works
 
 - Seats are counted in people. They are taken in one database step when a team registers, so an event cannot be oversold.
-- An unpaid team keeps its seats for `SEAT_HOLD_HOURS`. The worker checks the payment portal every 15 minutes, confirms teams that have paid and releases the ones that have not. If the portal is down, nobody is released.
-- A payment is matched on the leader's phone number and the event's portal ID, and can confirm only one team. A team that pays after its seats were released gets its place back, even if that takes the event over its limit.
+- Every member the leader adds gets an email. They must log in with that address and approve before they can check in. The leader can swap a member until that member approves. Someone who declines frees their place for the leader to fill.
+- The leader can pay as soon as the team exists. For a fee per person, the number of people is fixed once they pay.
+- An unpaid team keeps its seats for `SEAT_HOLD_HOURS`. If the portal is down, nobody is released.
 - For events with rounds, staff press **Qualify for next round**, and the team is asked for that round's fee.
+
+## How payments are kept safe
+
+A team is marked as paid only when the PSG portal itself says so, or when an admin records a payment by hand. These all just decide when to ask the portal:
+
+| When | What happens |
+| --- | --- |
+| The leader comes back from the payment page | Checks at once, then after 1, 3, 6 and 10 minutes |
+| The portal calls the webhook | Checks at once, and tries again for about 15 minutes. Off until `EMS_WEBHOOK_SECRET` is set, see `docs/payment-webhook.md` |
+| Every 15 minutes | Checks every unpaid team |
+| Every hour | Checks teams released or cancelled in the last 14 days |
+| Every day | Checks that accepted payments have not been reversed |
+
+- **No duplicates:** the database allows one payment per team and round, one team per portal payment, and one use of each receipt number typed by an admin.
+- **Amounts:** the portal's check does not say how much was paid. Its Excel report does, so import that under **Admin, Payments** now and then. It finds teams that paid too little, paid twice, or paid without registering.
+- Anything the site cannot settle appears under **Admin, Problems** until an admin closes it with a note.
 
 ## Security
 
 - **Staff** log in with their password and a code sent to their email, and are logged out after 12 hours. So email must be working before anyone can log in as staff.
 - **Passes** are signed. A scanned QR code is accepted only with a valid signature. If staff type a Yuktaha ID instead, they must check the person's college ID, and it is recorded.
-- **Records:** exports, payments, role changes, event edits, removed teams and typed check-ins are kept with who did them and when. Admins can read the last 200 at `/api/staff/audit`.
+- **Records:** exports, payments, role changes, event edits, removed teams and typed check-ins are kept with who did them and when. Admins can search them under **Admin, Activity**.
 - **Databases** need passwords, have no route to the internet, and cannot be reached from the web container. The passwords in `.env` are set when the databases are first created; changing the MongoDB one there later does not change it in the database.
 - **Known limits:** phone numbers are not checked, so a team could sign up with someone else's number and claim their portal payment. Signing up reveals whether an email or phone already has an account. A large attack from many addresses needs a service such as Cloudflare in front.
 

@@ -4,7 +4,8 @@ import { connectDb, mongoose } from './db.js';
 import { sendMail } from './mail.js';
 import { closeQueue, getQueue, QUEUE } from './queue.js';
 import { queueConnection, redis } from './redis.js';
-import { repairSeats, sweepPending } from './registrations.js';
+import { checkRegistration, processHook, recheckConfirmed, recheckReleased, sweepPending } from './payments.js';
+import { repairSeats } from './registrations.js';
 
 await connectDb();
 
@@ -13,10 +14,15 @@ const queue = getQueue();
 const tidy = { opts: { removeOnComplete: true, removeOnFail: 50 } };
 await queue.upsertJobScheduler('sweep', { every: 15 * 60_000 }, { name: 'sweep', ...tidy });
 await queue.upsertJobScheduler('repair-seats', { every: 60 * 60_000 }, { name: 'repair-seats', ...tidy });
-
+await queue.upsertJobScheduler('recheck-released', { every: 60 * 60_000 }, { name: 'recheck-released', ...tidy });
+await queue.upsertJobScheduler('recheck-confirmed', { every: 24 * 3600_000 }, { name: 'recheck-confirmed', ...tidy });
 await queue.upsertJobScheduler('purge', { every: 24 * 3600_000 }, { name: 'purge', ...tidy });
 
 const handlers = {
+  hook: (job) => processHook(job.data.id, job.attemptsMade + 1 >= job.opts.attempts),
+  'check-registration': (job) => checkRegistration(job.data.id),
+  'recheck-released': async () => console.log('late payments', await recheckReleased()),
+  'recheck-confirmed': async () => console.log('reversed payments:', await recheckConfirmed()),
   mail: (job) => sendMail(job.data),
   purge: async () => console.log('purged unconfirmed accounts:', await purgeUnconfirmed()),
   sweep: async () => console.log('sweep', await sweepPending()),

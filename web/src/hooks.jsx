@@ -1,9 +1,11 @@
 import { createContext, use, useCallback, useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { api } from './api.js';
+import { pageTitle } from './head.js';
 import { Loading } from './ui.jsx';
 
 const Session = createContext(null);
+export const Cache = createContext({});
 
 export function SessionProvider({ children }) {
   // undefined while we find out, null when signed out
@@ -33,15 +35,21 @@ export const safeNext = (params) => {
 };
 
 export function useLoad(path) {
+  const cache = use(Cache);
   const [state, setState] = useState({});
   const reload = useCallback(
-    () => api(path).then((data) => setState({ path, data }), (error) => setState({ path, error })),
-    [path],
+    () => api(path).then((data) => {
+      if (path.startsWith('/events')) cache[path] = data;
+      setState({ path, data });
+    }, (error) => setState({ path, error })),
+    [path, cache],
   );
   useEffect(() => {
-    reload();
-  }, [reload]);
-  return { ...(state.path === path ? state : {}), reload };
+    // The data that came with the page is only seconds old.
+    if (!cache[path] || performance.now() > 15_000) reload();
+  }, [reload, cache, path]);
+  // Show what we already have while the newer version loads.
+  return { data: cache[path], ...(state.path === path ? state : {}), reload };
 }
 
 // Runs an async action, tracking whether it is busy and what went wrong.
@@ -64,6 +72,6 @@ export function useAction() {
 
 export function useTitle(title) {
   useEffect(() => {
-    document.title = title ? `${title} | Yuktaha 2K27` : 'Yuktaha 2K27';
+    document.title = pageTitle(title);
   }, [title]);
 }

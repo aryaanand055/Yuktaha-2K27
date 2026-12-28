@@ -57,7 +57,7 @@ docker compose start api worker
 
 ## Before registration opens
 
-1. Set the dates and remove the line-up note in `web/src/season.js`.
+1. Set the dates and remove the line-up note in `web/src/season.js`. Fill in `starts` and `ends` too: they let Google show Yuktaha as an event.
 2. Check the events. `api/seed/events.json` is last season's line-up. The seed script only adds events that are missing, so edit the file before the first run.
 3. Set `EMS_EVENT_ID` to this season's event on the PSG payment portal.
 4. As an admin, open **Staff**, choose an event, enter its payment portal ID for each paid round, then set registration to open. An event with a missing ID cannot be opened.
@@ -86,6 +86,14 @@ A team is marked as paid only when the PSG portal itself says so, or when an adm
 - **No duplicates:** the database allows one payment per team and round, one team per portal payment, and one use of each receipt number typed by an admin.
 - **Amounts:** the portal's check does not say how much was paid. Its Excel report does, so import that under **Admin, Payments** now and then. It finds teams that paid too little, paid twice, or paid without registering.
 - Anything the site cannot settle appears under **Admin, Problems** until an admin closes it with a note.
+
+## Speed and search engines
+
+- A small server (`pages`, from `web/src/server.jsx`) draws the home page, the event list and every event page, so search engines, WhatsApp previews and slow phones get the full page at once. nginx keeps each one for 5 seconds. If `pages` stops, browsers draw the pages themselves.
+- Titles, descriptions and preview tags are in `web/src/head.js`. The preview picture is `web/public/share.png` (1200 x 630). Replace it and `apple-touch-icon.png` (180 x 180) when the logo is ready.
+- `/sitemap.xml` and `/robots.txt` are made from the event list. Account, staff and admin pages are kept out of search results.
+- Addresses from the 2K26 site are sent to the matching new page. The list is `$moved` in `web/nginx.conf`.
+- Once the domain is live, add the site to Google Search Console and submit `/sitemap.xml`. Turn on HTTP/2 in the HTTPS proxy so files load side by side.
 
 ## Security
 

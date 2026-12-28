@@ -27,6 +27,7 @@ const userSchema = new Schema(
 );
 // An unverified sign-up must not be able to block someone else's number.
 userSchema.index({ phone: 1 }, { unique: true, partialFilterExpression: { emailVerified: true } });
+userSchema.index({ createdAt: -1 });
 export const User = mongoose.model('User', userSchema);
 
 const eventSchema = new Schema(
@@ -112,6 +113,9 @@ registrationSchema.index(
 registrationSchema.index({ 'members.email': 1 });
 registrationSchema.index({ status: 1, holdUntil: 1 });
 registrationSchema.index({ leader: 1, status: 1 });
+registrationSchema.index({ 'members.0.phone': 1 });
+registrationSchema.index({ createdAt: -1 });
+registrationSchema.index({ event: 1, createdAt: -1 });
 export const Registration = mongoose.model('Registration', registrationSchema);
 
 const paymentSchema = new Schema(

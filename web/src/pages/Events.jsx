@@ -6,9 +6,10 @@ import { kinds, season } from '../season.js';
 import { Loading, Problem } from '../ui.jsx';
 
 export default function Events() {
-  useTitle('Events');
   const [params, setParams] = useSearchParams();
   const kind = kinds[params.get('kind')] ? params.get('kind') : '';
+  const title = kind ? kinds[kind].plural : 'Events';
+  useTitle(title);
   const query = params.get('q') ?? '';
   const { data, error, reload } = useLoad('/events');
   const set = (key, value) =>
@@ -25,7 +26,7 @@ export default function Events() {
 
   return (
     <div className="wrap catalogue">
-      <h1>Events</h1>
+      <h1>{title}</h1>
       {season.lineupNote && <p className="note">{season.lineupNote}</p>}
       <div className="filters">
         <div className="tabs" role="group" aria-label="Type of event">

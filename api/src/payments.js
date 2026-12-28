@@ -160,7 +160,7 @@ export async function recheckReleased() {
 export async function recheckConfirmed() {
   const ask = askOnce();
   let flagged = 0;
-  for await (const p of Payment.find({ method: 'ems' }).populate('event').cursor()) {
+  for await (const p of Payment.find({ method: 'ems' }).populate('event').cursor({ batchSize: 500 })) {
     const [phone, paymentId] = p.emsKey.split(':');
     let portal;
     try {

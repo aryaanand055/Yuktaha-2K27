@@ -22,7 +22,7 @@ export default function Home() {
       <section className="hero">
         <Fan />
         <div className="hero-text">
-          <h1><span>Yuktaha</span><span className="hero-year">2K27</span></h1>
+          <h1><span>Yuktaha</span>{' '}<span className="hero-year">2K27</span></h1>
           <p className="hero-about">The national-level technical symposium of PSG Institute of Technology and Applied Research, Coimbatore.</p>
           <p className="hero-date">{season.dates ?? 'Dates to be announced'}</p>
           <Link className="button yellow" to="/events">See all events</Link>

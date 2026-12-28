@@ -96,7 +96,7 @@ admin.get('/registrations', async (req, res) => {
 admin.get('/registrations.csv', async (req, res) => {
   const f = query(schema.listRegistrations, req);
   const lines = [['Event', 'Team', 'Status', 'Round', 'Team fee', 'Name', 'Email', 'Phone', 'College', 'Approved', 'Checked in', 'Registered']];
-  for await (const r of Registration.find(await registrationFilter(f)).sort({ createdAt: 1 }).populate('event').lean().cursor()) {
+  for await (const r of Registration.find(await registrationFilter(f)).sort({ createdAt: 1 }).populate('event').lean().cursor({ batchSize: 500 })) {
     const v = regView(r);
     for (const [i, m] of v.members.entries()) lines.push([v.event?.title, v.teamName, v.status, v.stageName, i ? '' : v.fee, m.name, m.email, m.phone, m.college, m.approvedAt ? 'Yes' : 'No', m.checkedInAt?.toISOString(), v.createdAt.toISOString()]);
   }
@@ -127,7 +127,7 @@ admin.get('/payments', async (req, res) => {
 });
 admin.get('/payments.csv', async (req, res) => {
   const lines = [['Date', 'Event', 'Round', 'Team', 'Leader', 'Phone', 'Amount', 'Method', 'Paid by', 'Reference', 'Note', 'Recorded by', 'Registration']];
-  for await (const p of Payment.find(await paymentFilter(query(schema.listPayments, req))).sort({ createdAt: 1 }).populate(['event', 'registration']).lean().cursor()) {
+  for await (const p of Payment.find(await paymentFilter(query(schema.listPayments, req))).sort({ createdAt: 1 }).populate(['event', 'registration']).lean().cursor({ batchSize: 500 })) {
     const v = payView(p);
     lines.push([v.at.toISOString(), v.event, v.stageName, v.teamName, v.leader, v.phone, v.amount, v.method === 'ems' ? 'PSG portal' : 'Recorded by hand', v.how, v.reference, v.note, v.recordedBy, v.status]);
   }

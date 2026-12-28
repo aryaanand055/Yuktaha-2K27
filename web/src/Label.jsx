@@ -41,9 +41,9 @@ export function Label({ event, foot, as: Tag = 'div' }) {
     <Tag className={`label ${pick(event.slug, inks[event.kind])}`}>
       <span className="label-club">{event.club}</span>
       <span className="label-art"><Motif slug={event.slug} kind={event.kind} /></span>
-      <span className="label-title" aria-label={event.title}>
+      <span className="label-title" role="img" aria-label={event.title}>
         {setLines(event.title).map((l) => (
-          <span key={l.text} aria-hidden="true" style={{ fontSize: `${l.size}cqi`, fontStretch: `${l.stretch}%` }}>{l.text}</span>
+          <span key={l.text} aria-hidden="true" style={{ fontSize: `${l.size}cqi`, fontStretch: `${l.stretch}%` }}>{l.text} </span>
         ))}
       </span>
       {foot && <span className="label-foot">{foot}</span>}

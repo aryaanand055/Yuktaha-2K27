@@ -1,0 +1,39 @@
+import { Worker } from 'bullmq';
+import { connectDb, mongoose } from './db.js';
+import { sendMail } from './mail.js';
+import { closeQueue, getQueue, QUEUE } from './queue.js';
+import { queueConnection, redis } from './redis.js';
+import { repairSeats, sweepPending } from './registrations.js';
+
+await connectDb();
+
+// The queue keeps one copy of each schedule, however many workers run.
+const queue = getQueue();
+const tidy = { opts: { removeOnComplete: true, removeOnFail: 50 } };
+await queue.upsertJobScheduler('sweep', { every: 15 * 60_000 }, { name: 'sweep', ...tidy });
+await queue.upsertJobScheduler('repair-seats', { every: 60 * 60_000 }, { name: 'repair-seats', ...tidy });
+
+const handlers = {
+  mail: (job) => sendMail(job.data),
+  sweep: async () => console.log('sweep', await sweepPending()),
+  'repair-seats': async () => {
+    const n = await repairSeats();
+    if (n) console.warn(`repaired seat counts on ${n} events`);
+  },
+};
+const connection = queueConnection();
+const worker = new Worker(QUEUE, (job) => handlers[job.name](job), { connection, concurrency: 5 });
+worker.on('failed', (job, err) => console.error(`job ${job?.name} failed:`, err.message));
+worker.on('error', (err) => console.error('worker:', err.message));
+console.log('worker ready');
+
+async function stop() {
+  await worker.close();
+  connection.disconnect();
+  await closeQueue();
+  await mongoose.disconnect();
+  redis.disconnect();
+  process.exit(0);
+}
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);

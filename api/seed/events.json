@@ -1,0 +1,3456 @@
+[
+ {
+  "kind": "flagship",
+  "slug": "itech-summit",
+  "title": "iTech Summit",
+  "tagline": "The hackathon",
+  "club": "Hackathon",
+  "summary": "Three problem statements, two rounds and one team of up to five. Screened online, finished on campus.",
+  "description": "Pick a problem, build a working answer and defend it in front of judges. The first round is an online idea submission. Shortlisted teams come to campus for the final build.",
+  "rules": [
+   "Teams have up to five members.",
+   "Bring your own laptops and any hardware your demo needs.",
+   "Submissions must be original. Plagiarism means disqualification.",
+   "Judges’ decisions are final."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: online screening",
+    "points": [
+     "Submit your idea online",
+     "Free to enter"
+    ]
+   },
+   {
+    "title": "Round 2: on-campus final",
+    "points": [
+     "Shortlisted teams build and present on campus",
+     "₹1,000 per team"
+    ]
+   }
+  ],
+  "prerequisites": [],
+  "bring": [
+   "Laptop",
+   "Any hardware your demo needs"
+  ],
+  "teamMin": 1,
+  "teamMax": 5,
+  "capacity": 1000,
+  "stages": [
+   {
+    "name": "Round 1",
+    "fee": 0,
+    "feeUnit": "team"
+   },
+   {
+    "name": "Round 2",
+    "fee": 1000,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Prize pool",
+    "amount": 60000
+   }
+  ],
+  "order": 0
+ },
+ {
+  "kind": "flagship",
+  "slug": "papertrix",
+  "title": "Papertrix",
+  "tagline": "Paper presentation",
+  "club": "Paper presentation",
+  "summary": "Present your research to a panel in five minutes, across six engineering tracks.",
+  "description": "A platform for students to present ideas and research work. Tracks: AI and machine learning; software engineering and security; power electronics and renewable energy; electronics, VLSI and IoT; mechanical and mechatronics; civil engineering.",
+  "rules": [
+   "Teams have two to four members.",
+   "Papers follow the IEEE format.",
+   "Carry one printed copy of your abstract.",
+   "Five minutes per team, questions included, with at most ten slides.",
+   "Plagiarism means disqualification.",
+   "Judges’ decisions are final."
+  ],
+  "rounds": [],
+  "prerequisites": [],
+  "bring": [
+   "One printed abstract",
+   "Slides"
+  ],
+  "teamMin": 2,
+  "teamMax": 4,
+  "capacity": 400,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 200,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   }
+  ],
+  "order": 1
+ },
+ {
+  "kind": "flagship",
+  "slug": "ipl-auction",
+  "title": "IPL Auction",
+  "tagline": "Bid smart, build strong",
+  "club": "Flagship event",
+  "summary": "Get through a cricket quiz, then spend a virtual ₹100 crore building a squad in a live auction.",
+  "description": "Teams qualify through a quiz on IPL history, player statistics and the rules of cricket. The top teams then bid against each other in a live mock auction, each with the same virtual budget.",
+  "rules": [
+   "Teams have four to eight members.",
+   "A squad needs at least 18 players and one wicket-keeper.",
+   "A squad can have at most eight overseas players.",
+   "Bids cannot be withdrawn.",
+   "Points come from player form over the last two IPL seasons."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: cricket quiz",
+    "points": [
+     "Multiple-choice qualifier",
+     "₹200 per team"
+    ]
+   },
+   {
+    "title": "Round 2: live auction",
+    "points": [
+     "Equal virtual budget of ₹100 crore",
+     "₹300 per team"
+    ]
+   }
+  ],
+  "prerequisites": [],
+  "bring": [],
+  "teamMin": 4,
+  "teamMax": 8,
+  "capacity": 480,
+  "stages": [
+   {
+    "name": "Round 1",
+    "fee": 200,
+    "feeUnit": "team"
+   },
+   {
+    "name": "Round 2",
+    "fee": 300,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 2
+ },
+ {
+  "kind": "flagship",
+  "slug": "pitch-fest",
+  "title": "iTech Pitch Fest",
+  "tagline": "Five minutes, one idea",
+  "club": "Startup pitch",
+  "summary": "Pitch a startup idea to mentors and judges in five minutes, then answer their questions.",
+  "description": "Bring an idea, a prototype or a problem worth solving. Each team gets five minutes to cover the problem, the solution, who it is for and why it matters, followed by questions from mentors and judges.",
+  "rules": [
+   "Teams have two members.",
+   "Slides, demos and prototypes are encouraged but optional.",
+   "Ideas must be original.",
+   "Report ten minutes before your slot.",
+   "Judges’ decisions are final."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "A startup idea, prototype or problem statement",
+   "A pitch deck in PPT or PDF"
+  ],
+  "bring": [
+   "Laptop, if your demo needs one"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 200,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "First prize",
+    "amount": 10000
+   },
+   {
+    "place": "Second prize",
+    "amount": 7000
+   },
+   {
+    "place": "Third prize",
+    "amount": 3000
+   }
+  ],
+  "order": 3
+ },
+ {
+  "slug": "ml-arena",
+  "kind": "technical",
+  "title": "ML Arena",
+  "tagline": "Face to Text Intelligence Challenge",
+  "club": "AI & DS",
+  "summary": "Step into the world of real AI—train models, crack challenges, and teach machines to see faces and read handwriting.",
+  "description": "Face to Text Intelligence Challenge is a high-octane Machine Learning showdown where real-world AI meets competition.\nParticipants battle through unseen data and strict evaluations, tackling Face Classification and Handwritten Text Recognition-just like industry-grade systems.\nWith pre-event preparation and live, time-bound rounds, this challenge tests speed, strategy, and model performance.\nTrain smarter.\nCompete harder.\nLet your model prove its intelligence.",
+  "rules": [
+   "Team Size:",
+   "2 members",
+   "Open-source libraries permitted",
+   "Internet connectivity and power supply will be provided",
+   "Submissions must be complete and executable",
+   "Final evaluation uses hidden datasets",
+   "Fair play is mandatory; plagiarism leads to disqualification",
+   "The decision of the judges will be final"
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: Face Classification Challenge",
+    "points": [
+     "Teams receive a training dataset (10 facial classes) two days before the event",
+     "Participants train and prepare their models in advance",
+     "On the event day, all trained models are evaluated using a hidden test dataset",
+     "Models are judged based on Accuracy ,Robustness, Generalization ability",
+     "Only valid and complete model submissions are considered for scoring",
+     "Based on performance, only the top 5–10% of teams advance to Round 2"
+    ]
+   },
+   {
+    "title": "Round 2: Handwritten Text Recognition Challenge",
+    "points": [
+     "Shortlisted teams receive a handwritten text dataset on the same day",
+     "Teams may use additional data if required",
+     "Participants must train and fine-tuned their models within the given time",
+     "Final evaluation uses an unseen test dataset",
+     "Teams are ranked based on recognition accuracy and overall performance",
+     "Top-performing teams are declared winners and awarded prizes"
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Basic knowledge of Python",
+   "Fundamental understanding of Machine Learning/Deep Learning concepts",
+   "Familiarity with ML frameworks (TensorFlow / PyTorch / Keras)",
+   "Participants must bring their own laptop"
+  ],
+  "bring": [
+   "Laptop"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 120,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 4
+ },
+ {
+  "slug": "problem-rush",
+  "kind": "technical",
+  "title": "Problem Rush",
+  "tagline": "The Sherlock Code",
+  "club": "AI & DS",
+  "summary": "A Sherlock Holmes-style coding mystery where logic, strategy, and Python decide the ultimate detectives.",
+  "description": "The Sherlock Code is a thrilling technical event where teams act as digital detectives, solving coding cases using logic, strategy, and Python.\nWith hidden patterns, competitive problem selection, and high-pressure challenges, only the smartest teams will crack the mystery and win",
+  "rules": [
+   "Only Python is allowed",
+   "Internet access is permitted",
+   "No plagiarism or copying",
+   "All submissions must be made within the given time",
+   "Team decisions are final"
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: The Case Files",
+    "points": [
+     "Teams choose one problem from a pool of 10 (5 Easy, 3 Medium, 2 Hard)",
+     "Each problem has different points",
+     "Selection is secret and final",
+     "If multiple teams choose the same problem, points are divided",
+     "Only fully correct solutions earn points",
+     "Top 15 teams qualify for Round 2"
+    ]
+   },
+   {
+    "title": "Round 2: The Final Deduction",
+    "points": [
+     "Teams solve logic-based and coding challenges",
+     "The solution with correct output and minimum characters wins",
+     "Pattern generation and logical thinking are tested"
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Participants must bring their own laptop",
+   "Must have basic knowledge of Python"
+  ],
+  "bring": [
+   "Laptop"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 60,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 5
+ },
+ {
+  "slug": "fast-and-curious",
+  "kind": "technical",
+  "title": "Fast and Curious",
+  "tagline": "Web Drift",
+  "club": "AI & DS",
+  "summary": "A fast-paced, two-round web development challenge where teams build full-stack solutions using AI tools and vibe coding under time pressure.",
+  "description": "Fast & Curious:\nWeb Drift is a hackathon-style technical event designed to test how quickly and creatively participants can turn ideas into working web solutions.\nConducted in two rounds, the event challenges teams to build a complete website for a given problem statement using AI tools and vibe coding techniques.\nIn Round 1, teams focus on designing and developing the frontend, emphasizing UI/UX and user flow.\nTeams that finish early get a chance to earn extra points through a fun bonus task.\nIn Round 2, teams develop the backend and integrate it with their frontend to create a functional full-stack solution.\nThe event closely simulates real-world hackathons, encouraging rapid planning, teamwork, and efficient execution.\nFinal results are decided based on cumulative performance across both rounds and the bonus task.",
+  "rules": [
+   "The event will be conducted in two rounds:",
+   "frontend development in Round 1 and backend integration in Round 2.",
+   "Teams must complete and submit their work within the allotted time for each round.",
+   "Teams may use any AI tools, SaaS, BaaS, DBaaS, APIs, or databases if required.",
+   "Teams should be able to clearly explain how AI tools were used during development.",
+   "The website must be developed during the event duration , reuse of previously developed projects is strictly prohibited.",
+   "Teams completing Round 1 early may participate in an optional bonus task for additional points.",
+   "Projects will be evaluated based on creativity, functionality, UI/UX, effective AI usage, and overall execution.",
+   "Internet access will be provided (subject to availability).",
+   "Participants are expected to maintain professionalism, teamwork, and ethical conduct throughout the event.",
+   "Any form of misconduct may lead to disqualification."
+  ],
+  "rounds": [
+   {
+    "title": "Teams must consist of 2 members.",
+    "points": [
+     "A single problem statement will be given at the beginning of Round 1 and will remain the same for both rounds.",
+     "Round 1: FRONTEND DEVELOPMENT",
+     ">>>Teams must submit frontend design and a short draft explaining the problem statement, solution idea, and planned features. >>>A fun bonus task will be provided to teams that complete Round 1 early.",
+     "Round 2:BACKEND DEVELOPMENT AND INTEGRATION",
+     ">>>Teams must submit backend design.",
+     "Final evaluation will be based on cumulative points from Round 1, Round 2, and the bonus task.",
+     "Use of pre-built projects will lead to disqualification.",
+     "Judges' decisions will be final."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Each team should bring their own laptops."
+  ],
+  "bring": [
+   "Laptop"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 120,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 6
+ },
+ {
+  "slug": "mind-heist",
+  "kind": "technical",
+  "title": "Mind Heist",
+  "tagline": "",
+  "club": "CSE",
+  "summary": "Crack the Logic. Steal the Win",
+  "description": "Mind Heist is a 3-stage technical event testing decoding skills, logical reasoning, teamwork, and real-time decision-making through interactive challenges.",
+  "rules": [],
+  "rounds": [
+   {
+    "title": "Round 1: Logic Royale (45–60 mins)",
+    "points": [
+     "Three mini challenges:",
+     "Number Conversion, Flowchart Output Prediction, and Tech Concept Identification from short videos.",
+     "Top-scoring teams advance."
+    ]
+   },
+   {
+    "title": "Round 2: Two-Member Logic Relay (50–60 mins)",
+    "points": [
+     "Teams guide a ball through cups to decide coding difficulty.",
+     "Member A writes logic/pseudocode from input-output, Member B predicts output using the pseudocode.",
+     "Evaluated on time, logic accuracy, and correctness.",
+     "Top teams advance."
+    ]
+   },
+   {
+    "title": "Final Round",
+    "points": [
+     "Tactical Duel (30–40 mins)",
+     "Teams challenge opponents with technical reasoning questions.",
+     "Correct answers move the opponent forward; wrong answers move the challenging team forward.",
+     "First to finish wins."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Participants must bring their own laptops and charger"
+  ],
+  "bring": [
+   "Laptop, Charger"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 7
+ },
+ {
+  "slug": "doomsday-protocol",
+  "kind": "technical",
+  "title": "Doomsday Protocol",
+  "tagline": "",
+  "club": "CSE",
+  "summary": "Code Under Pressure",
+  "description": "PROTOCOL is an immersive, high-intensity technical challenge that places participants in a simulated doomsday scenario where logic, coding, and strategic thinking determine survival.\nAcross three progressively difficult rounds, teams must navigate deceptive systems, adapt to random constraints, and solve critical coding challenges under extreme time pressure.\nThe event emphasizes real-time problem solving, teamwork, precision, and composure, delivering a realistic, adrenaline-driven technical experience.",
+  "rules": [],
+  "rounds": [
+   {
+    "title": "Round 1: The Doom Breach",
+    "points": [
+     "Teams navigate a logic-based digital maze filled with traps and misleading paths.",
+     "Correct reasoning leads to progression, while mistakes cost valuable time.",
+     "Top teams advance."
+    ]
+   },
+   {
+    "title": "Round 2: Doomsday Dice Protocol",
+    "points": [
+     "Teams roll dice to determine problem type, constraints, and time limits.",
+     "Each team faces a unique coding challenge requiring fast analysis, adaptability, and strict constraint handling."
+    ]
+   },
+   {
+    "title": "Final Round – Diffuse the Bomb",
+    "points": [
+     "A high-stakes bomb-diffusal simulation where teams decode light patterns to unlock coding challenges.",
+     "Correct solutions allow wire cutting; any mistake leads to instant elimination.",
+     "Speed and accuracy decide the winners."
+    ]
+   }
+  ],
+  "prerequisites": [],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 60,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 8
+ },
+ {
+  "slug": "crackncode",
+  "kind": "technical",
+  "title": "CrackNCode",
+  "tagline": "",
+  "club": "CSE",
+  "summary": "Assemble. Code. Conquer",
+  "description": "CrackNCode is a three-round, Avengers-themed technical showdown that blends core computer science challenges with strategic gameplay.\nParticipants test their logic, coding skills, teamwork, and decision-making while earning and managing Infinity Stones that act as powerful in-game advantages.\nThe event transforms traditional problem-solving into an immersive, competitive experience where strategy matters as much as skill.",
+  "rules": [],
+  "rounds": [
+   {
+    "title": "Round 1: Stone Wars",
+    "points": [
+     "An MCQ-based aptitude round covering logic, number systems, pattern recognition, output prediction, and technical reasoning.",
+     "Top teams earn Infinity Stones and advance."
+    ]
+   },
+   {
+    "title": "Round 2: Task from the TVA",
+    "points": [
+     "A high-pressure relay coding round where only one member codes at a time.",
+     "Teams must coordinate, switch control strategically, and solve problems under strict time constraints.",
+     "Stones can be earned, saved, or traded."
+    ]
+   },
+   {
+    "title": "Final Round – Agamotto's Paradox",
+    "points": [
+     "A puzzle-driven coding finale where teams decode logic and data clues to implement the correct solution.",
+     "Teams collecting all six Infinity Stones may unleash The Snap, imposing a common hindrance on rivals."
+    ]
+   }
+  ],
+  "prerequisites": [],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 60,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 9
+ },
+ {
+  "slug": "dandd",
+  "kind": "technical",
+  "title": "D&D",
+  "tagline": "Design and Decode",
+  "club": "CSE",
+  "summary": "Creativity, Code, and Critical Thinking—All in One Event",
+  "description": "D&D – Design & Decode:\nA tech adventure across dimensions.\nThis event takes participants through various digital dimensions where logic is flipped, reality glitches, and technical skills are the only way tonavigate and escape",
+  "rules": [],
+  "rounds": [
+   {
+    "title": "Round 1: The Turnbow Trap (45–60 mins)",
+    "points": [
+     "Teams design a creative front-end UI using HTML, CSS, and JavaScript that intentionally breaks normal UI/UX behavior.",
+     "Interfaces appear normal but act humorously and unexpectedly.",
+     "Judged on creativity, originality, and fun.",
+     "Top teams advance."
+    ]
+   },
+   {
+    "title": "Round 2: The Upside Down (45–60 mins)",
+    "points": [
+     "Teams are given a deliberately useless tech product and must create a poster/ad and deliver a startup-style pitch convincing investors it is revolutionary.",
+     "Heavy use of buzzwords like AI, Blockchain, IoT, and Quantum Computing is required.",
+     "Judged on creativity, persuasion, humor, and presentation."
+    ]
+   },
+   {
+    "title": "Final Round",
+    "points": [
+     "Escape from Camazotz (45–60 mins)",
+     "A cyber escape room based on a fictional data breach.",
+     "Teams solve a chain of technical puzzles including encryption, debugging, and networking challenges to secure the database.",
+     "The first team to complete the chain wins."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Participants must bring their own laptops and charger"
+  ],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 10
+ },
+ {
+  "slug": "pixel-paradox",
+  "kind": "technical",
+  "title": "Pixel Paradox",
+  "tagline": "A Vibe Coding Showdown",
+  "club": "CSE",
+  "summary": "A Vibe Coding Showdown  Frame It. Function It. Fix It",
+  "description": "Frame → Function → Fix is a multi-round, front-end–focused technical event that challenges participants to rebuild, activate, and stabilize a broken digital interface under evolving constraints.\nAcross three connected stages, teams test their UI design sense, frontend logic, adaptability, and teamwork using modern vibe-coding techniques with HTML, CSS, and JavaScript.",
+  "rules": [],
+  "rounds": [
+   {
+    "title": "Round 1: The Screenshot Heist",
+    "points": [
+     "Teams recreate a visually rich reference UI inspired by pop culture and tech themes within a strict time limit, focusing on structure, responsiveness, and design accuracy."
+    ]
+   },
+   {
+    "title": "Round 2: Activate the Protocol",
+    "points": [
+     "The static interface comes alive as teams implement selected interactive features and logic, prioritizing usability and clean frontend behavior."
+    ]
+   },
+   {
+    "title": "Final Round – Endgame Fix",
+    "points": [
+     "Unexpected constraints are introduced—limited colors, restricted JavaScript, mobile-only or accessibility-first rules.",
+     "Teams must adapt their existing UI and functionality without breaking design or usability."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Participants must bring their own laptops and charger"
+  ],
+  "bring": [
+   "Laptop, Charger"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 11
+ },
+ {
+  "slug": "think-and-link",
+  "kind": "technical",
+  "title": "Think & Link",
+  "tagline": "Civil Engineering Edition",
+  "club": "Civil",
+  "summary": "Turn civil concepts into thrilling challenges—think sharp, link right, and win big.",
+  "description": "",
+  "rules": [
+   "The event consists of seven rounds with cumulative scoring.",
+   "Each team must have three members, and materials are provided.",
+   "The top five teams enter the final round, and the top three teams are declared winners."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "* Each team must have exactly three members to participate in the event.",
+   "* Participants should be ready to think fast and work together in every round."
+  ],
+  "bring": [],
+  "teamMin": 3,
+  "teamMax": 3,
+  "capacity": 120,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 500,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 12
+ },
+ {
+  "slug": "build-first-hunt-last",
+  "kind": "technical",
+  "title": "Build First Hunt Last",
+  "tagline": "",
+  "club": "Civil",
+  "summary": "Design smart, build fast, and hunt your way to victory in this action-packed civil challenge.",
+  "description": "Teams roll dice to determine problem type, constraints, and time limits.\nEach team faces a unique coding challenge requiring fast analysis, adaptability, and strict constraint handling.",
+  "rules": [
+   "Only the base materials for the model will be provided, and teams must use their own tools for assembly.",
+   "Only teams qualifying from Round 1 can participate in the Round 2."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "* Teams should bring their own stationery items along with glue, scissors, tape, and similar basic tools for model making."
+  ],
+  "bring": [
+   "Stationery items, glue, scissors, tape"
+  ],
+  "teamMin": 3,
+  "teamMax": 3,
+  "capacity": 120,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 500,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 13
+ },
+ {
+  "slug": "cube-masters",
+  "kind": "technical",
+  "title": "Cube Masters",
+  "tagline": "",
+  "club": "Civil",
+  "summary": "Show your concrete skills by making and testing M30 grade cubes for real strength results.",
+  "description": "",
+  "rules": [
+   "All participants must follow IS 10262, IS 456, IS 516, and IS 383 during mix design, casting, and testing.",
+   "Each team must bring three properly cured M30 grade concrete cubes for evaluation.",
+   "Cubes should be of standard size (150 mm × 150 mm × 150 mm) and free from visible defects.",
+   "All testing and evaluation will be done only as per the schedule given by the organizers.",
+   "The jury's decision based on strength, uniformity, and documentation will be final."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "* Participants must prepare three M30 grade concrete cubes and bring them for testing.",
+   "* Basic knowledge of concrete mix design and safety practices is required."
+  ],
+  "bring": [
+   "M30 grade concrete cubes"
+  ],
+  "teamMin": 3,
+  "teamMax": 3,
+  "capacity": 120,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 500,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 14
+ },
+ {
+  "slug": "circuit-escape-challenge",
+  "kind": "technical",
+  "title": "Circuit Escape Challenge",
+  "tagline": "",
+  "club": "EEE",
+  "summary": "Solve, Build, Unlock!",
+  "description": "Circuit Intelligence Challenge is a hands-on, concept-driven technical challenge designed to evaluate participants depth of knowledge along with their real-time problem-solving ability.\nParticipants analyze technical scenarios, apply circuit fundamentals, and demonstrate sharp diagnostic skills under time-bound, competitive conditions.",
+  "rules": [
+   "Participants should follow the instructions given by the coordinators.",
+   "Components provided should be handled carefully to avoid damage.",
+   "Decision made by the judges are final."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: TechQuest",
+    "points": [
+     "Participants are tested on core electrical and electronics concepts through a fast-paced quiz that evaluates technical clarity, analytical thinking, and conceptual depth under time pressure."
+    ]
+   },
+   {
+    "title": "Round 2: Spin the Wheel",
+    "points": [
+     "A technical–cum–non-technical fun event was conducted to promote interaction and bonding between participants and coordinators. The activity combined Electrical and Electronics Engineering concepts with creative tasks such as acting, drawing, and guessing. Teams performed randomly assigned tasks related to basic electrical components, circuits, and real-life applications. This event encouraged teamwork, communication skills, and spontaneous thinking while creating a relaxed and engaging learning environment."
+    ]
+   },
+   {
+    "title": "Round 3: Hint and Risk",
+    "points": [
+     "Round 3 was conducted as a story-based practical escape room challenge aimed at testing participants’ circuit analysis, problem-solving ability, and engineering judgment. Teams were required to complete three interconnected stages—Diagnosis, Reconfiguration, and Final Lock—using a basic electronic circuit setup. Each team was provided with limited help tokens that could be used to seek minimal guidance from judges, with unused tokens contributing to bonus marks. The round emphasized safe design practices, logical decision-making, and efficient use of resources under time constraints. Final scores were calculated based on stage performance, remaining help tokens, and completion time."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Participants must have knowledge on the operation of circuits, electrical concepts."
+  ],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 15
+ },
+ {
+  "slug": "logicxcraft",
+  "kind": "technical",
+  "title": "LogicxCraft",
+  "tagline": "Digital Design Challenge",
+  "club": "ECE",
+  "summary": "A hands-on digital system design challenge testing logic, design, and implementation skills.",
+  "description": "LOGIXCRAFT is a competitive technical event designed for 1st and 2nd year students to strengthen their fundamentals in Digital System Design (DSD).\nThe event consists of three progressive rounds:\na basic DSD quiz, a logic circuit design challenge, and a hardware implementation round using ICs.\nParticipants will apply theoretical knowledge to real-life and twisted digital problems, enhancing logical thinking, teamwork, and practical circuit design skills.",
+  "rules": [
+   "Team size must be 2 members",
+   "Use of mobile phones is not allowed during rounds",
+   "Decisions of judges and coordinators are final",
+   "ICs and basic components will be provided for final round",
+   "Participants must manage time efficiently in all rounds"
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: DSD Basics Quiz",
+    "points": [
+     "Quiz based on fundamentals of digital electronics.",
+     "(Average score of team members is evaluated)"
+    ]
+   },
+   {
+    "title": "Round 2: Circuit Design Round",
+    "points": [
+     "Design logic circuits for real-life or twisted problems.",
+     "(e.g., Comparator using Full Adder)"
+    ]
+   },
+   {
+    "title": "Round 3: Circuit Implementation (Final Round).",
+    "points": [
+     "Finalist teams implement combinational or sequential circuits using ICs"
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Basic knowledge of Digital System Design, including:",
+   "Signed & unsigned numbers",
+   "1's and 2's complement",
+   "Logic gates & universal gates",
+   "Half adder & full adder basics"
+  ],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 160,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 16
+ },
+ {
+  "slug": "techvengers",
+  "kind": "technical",
+  "title": "Techvengers",
+  "tagline": "Assemble the Circuits",
+  "club": "ECE",
+  "summary": "A Marvel-themed engineering event focused on logic, system analysis, and problem-solving skills, delivered through interactive team-based challenges.",
+  "description": "TECHVENGERS – Assemble the Circuits is a Marvel-inspired technical showdown where logic meets action.\nParticipants step into the world of heroes and face a sequence of high-intensity missions—starting with smart logic quizzes, moving through system and circuit debugging challenges, cracking corrupted logic left behind by villains, and finally battling time itself in a tech-powered escape room.\nEach round pushes teams to think sharper, analyze faster, and collaborate smarter.\nMore than just an event, TECHVENGERS is an experience where engineering skills, strategy, and teamwork decide who saves the Tech-Verse.",
+  "rules": [
+   "Follow the instructions shared at the beginning of each round.",
+   "Mobile phones may be used only for rounds where they are specifically required.",
+   "Use only the components and materials provided during the event.",
+   "Manage time wisely, as each round will have a fixed duration.",
+   "Play fair and enjoy the challenges designed for each round.",
+   "The decisions of the coordinators and judges will be final."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: JARVIS Logic Quiz",
+    "points": [
+     "Domain:",
+     "Engineering Logic & Analytical Reasoning A quiz-based round that tests logical thinking, observation skills, and general technology awareness using MCQs and image-based questions."
+    ]
+   },
+   {
+    "title": "Round 2: Infinity Circuit",
+    "points": [
+     "Stark Upgrade",
+     "Domain:",
+     "System Analysis & Basic Hardware Debugging",
+     "Participants analyze and rectify faults in simple systems by identifying incorrect connections or component usage, focusing on understanding system behavior rather than theory."
+    ]
+   },
+   {
+    "title": "Round 3: Hack Thanos",
+    "points": [
+     "Domain:",
+     "Logical Debugging & Algorithmic Thinking",
+     "A problem-solving round where teams correct flawed logic flows, decode patterns, and debug pseudocode-based challenges under time constraints."
+    ]
+   },
+   {
+    "title": "Final Round – Avengers Endgame",
+    "points": [
+     "Domain:",
+     "Integrated Problem Solving & Team-Based Engineering",
+     "A tech escape-room challenge that integrates logic, system analysis, and reasoning skills, requiring teamwork and strategic thinking to complete multiple linked tasks."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Logical reasoning skills",
+   "Simple electronics familiarity",
+   "Logic flow understanding",
+   "Interpret circuit diagrams",
+   "Basic problem-solving exposure"
+  ],
+  "bring": [],
+  "teamMin": 3,
+  "teamMax": 3,
+  "capacity": 210,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 500,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 17
+ },
+ {
+  "slug": "aptirush",
+  "kind": "technical",
+  "title": "AptiRush",
+  "tagline": "",
+  "club": "ECE",
+  "summary": "Apti Rush is a fast-paced quiz event that tests participants on general aptitude. Designed to challenge logic, reasoning, and problem-solving skills, this event promises an exciting battle of brains under time pressure.",
+  "description": "AptiRush is a thoughtfully designed aptitude event aimed at students from 1st, 2nd, and 3rd years, focusing on both fundamental aptitude skills and higher-order thinking abilities.\nThe event balances standard aptitude questions with application-based and scenario-driven problems, pushing participants to think beyond formulas and arrive at logical, real-world solutions under time pressure.\nApti Rush emphasizes clarity of thought, decision-making ability, and problem-solving speed, making it an engaging and intellectually stimulating experience for all participants.",
+  "rules": [
+   "Follow the instructions shared at the beginning of each round.",
+   "Mobile phones may be used only for rounds where they are specifically required.",
+   "Use only the components and materials provided during the event.",
+   "Manage time wisely, as each round will have a fixed duration.",
+   "Play fair and enjoy the challenges designed for each round.",
+   "The decisions of the coordinators and judges will be final."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: Aptitude Foundation",
+    "points": [
+     "General aptitude & logical reasoning",
+     "Number and pattern-based questions",
+     ">MCQ format",
+     ">Easy to medium level",
+     "!!!Time-bound elimination round!!!"
+    ]
+   },
+   {
+    "title": "Round 2: Application & Logic",
+    "points": [
+     "Real-life scenario–based questions",
+     "Decision-making and analytical thinking",
+     "*No formulas, only logic",
+     "*Medium to high difficulty"
+    ]
+   },
+   {
+    "title": "Round 3: Apti Rush Finale",
+    "points": [
+     "Rapid-fire aptitude and logic questions",
+     ">Fastest-response / buzzer-based",
+     ">High-pressure final round"
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Basic knowledge of aptitude and logical reasoning",
+   "Familiarity with core academic concepts",
+   "Ability to think quickly under time pressure",
+   "Interest in problem-solving and quizzes"
+  ],
+  "bring": [],
+  "teamMin": 3,
+  "teamMax": 3,
+  "capacity": 102,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 500,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 18
+ },
+ {
+  "slug": "mechsense",
+  "kind": "technical",
+  "title": "MechSense",
+  "tagline": "Where sensing meets assembly",
+  "club": "Mechanical",
+  "summary": "A hands-on mechanical challenge testing participants' tactile sense, component knowledge, and assembly skills.",
+  "description": "MechSense is an exciting technical challenge that tests participants' mechanical instincts through blindfolded component identification and hands-on assembly.\nThe event emphasizes practical knowledge, accuracy, teamwork, and time efficiency.\nMechSense offers a thrilling real-world mechanical experience beyond textbooks and theory.",
+  "rules": [
+   "Participants must strictly follow safety instructions given by the coordinators.",
+   "Blindfolds must not be removed during the first round.",
+   "Teams must not use external help or references.",
+   "Components should be handled carefully to avoid damage.",
+   "Any form of malpractice will result in immediate disqualification.",
+   "Judges' decisions will be final."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic knowledge of mechanical components",
+   "Familiarity with common machine and engine parts",
+   "Interest in hands-on mechanical work"
+  ],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 19
+ },
+ {
+  "slug": "i2i",
+  "kind": "technical",
+  "title": "I2I",
+  "tagline": "Idea to Impact",
+  "club": "Mechanical",
+  "summary": "Think smart. Design Bold.",
+  "description": "This event is designed to spark engineering curiosity among first-year students.\nThe event begins with a concept-based quiz, followed by an design considerations and qualification round, and concludes with a problem-solving presentation focused on real-world mechanical applications.",
+  "rules": [
+   "Participants must wear id card.",
+   "Use of mobile phones or electronic gadgets for specific rounds are allowed.",
+   "Judges' decisions will be final and binding"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic knowledge of first-year engineering fundamentals",
+   "Decision making and qualification considerations for material to be used",
+   "Interest in problem-solving, creativity, and teamwork",
+   "No advanced technical expertise is required"
+  ],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 60,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 20
+ },
+ {
+  "slug": "sketch-to-cad",
+  "kind": "technical",
+  "title": "Sketch to CAD",
+  "tagline": "",
+  "club": "Mechanical",
+  "summary": "A creative and competitive technical event transforming engineering sketches into precise CAD models.",
+  "description": "Sketch to CAD is an interactive technical workshop designed to strengthen students' visualization, interpretation, and digital modeling skills in Engineering Graphics.\nThe event blends analytical thinking, freehand sketching, and CAD-based modeling into engaging, application-oriented challenges.\nConducted through progressive competitive rounds, the workshop takes participants from identifying drawing errors to visualizing objects from descriptions and finally converting sketches into accurate CAD models.\nThis event ensures strong conceptual clarity, hands-on experience, and confidence in applying engineering drawing standards used in academic and industry environments.",
+  "rules": [
+   "Drawing sheets, tools, and CAD systems will be provided",
+   "Use of mobile phones during rounds is prohibited",
+   "Time limits must be strictly followed",
+   "Judges' decisions will be final"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic knowledge of Engineering Graphics",
+   "Familiarity with orthographic projections and dimensioning",
+   "Interest in sketching and CAD modeling",
+   "No advanced CAD experience required"
+  ],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 21
+ },
+ {
+  "slug": "code-warz",
+  "kind": "technical",
+  "title": "Code Warz",
+  "tagline": "The Final Coding Arena",
+  "club": "Coding Club",
+  "summary": "Countless enter the arena. Only three survive. Do you have what it takes?",
+  "description": "The event is a team-based technical coding competition for students of all branches, with each team consisting of two participants.\nThe competition follows an elimination-based format designed to test programming skill, adaptability, teamwork, and creative problem-solving under pressure.",
+  "rules": [],
+  "rounds": [
+   {
+    "title": "Round 1: Swap & Code",
+    "points": [
+     "One participant begins coding while the other is not allowed to view the screen.",
+     "After a fixed time interval, the participants swap roles, and the second participant must continue the solution from the existing code.",
+     "Teams are eliminated based on performance and clarity of solution."
+    ]
+   },
+   {
+    "title": "Round 2: Constraint Evolution",
+    "points": [
+     "Teams solve a programming problem under evolving constraints.",
+     "Each team first selects one logic-based constraint.",
+     "Later, a second style-based constraint is applied randomly.",
+     "Teams must adapt their code to satisfy both constraints within the given time.",
+     "Top-performing teams advance to the final round."
+    ]
+   },
+   {
+    "title": "Round 3: Competitive Programming Finale",
+    "points": [
+     "The final round is a high-intensity competitive programming challenge with a one-hour time limit.",
+     "Teams solve multiple problems of increasing difficulty.",
+     "Rankings are determined based on correctness, efficiency, and completion time to declare the winners."
+    ]
+   }
+  ],
+  "prerequisites": [],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 60,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 22
+ },
+ {
+  "slug": "hack-and-crack",
+  "kind": "technical",
+  "title": "Hack & Crack",
+  "tagline": "The Ultimate Coding Face-off",
+  "club": "Coding Club",
+  "summary": "Test logic, debugging skills, and creative coding without constraints",
+  "description": "The event is a team-based technical coding competition with each team consisting of two participants.\nThe competition is designed to evaluate programming logic, debugging skills, and innovative problem-solving abilities.",
+  "rules": [
+   "Participants must adhere to the rules of each round and follow the instructions given by the coordinators.",
+   "Use of unfair means or plagiarism will lead to immediate disqualification.",
+   "The decision of the judges and event coordinators will be final and binding."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: Guess the Output",
+    "points": [
+     "Participants analyze given code snippets and predict the correct output, testing their understanding of program flow and logic."
+    ]
+   },
+   {
+    "title": "Round 2: Debugging",
+    "points": [
+     "Teams are required to identify and correct errors in the given programs within the allotted time."
+    ]
+   },
+   {
+    "title": "Round 3: Code Without Loops, Arrays, and Built-in Functions",
+    "points": [
+     "Participants solve programming problems without using loops, arrays, or built-in functions, encouraging creative and optimized coding solutions."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Participants should have basic knowledge of any programming language such as C, C++, Java, or Python.",
+   "Teams must consist of two members from any branch."
+  ],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 60,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 23
+ },
+ {
+  "slug": "prompt-battle",
+  "kind": "technical",
+  "title": "Prompt Battle",
+  "tagline": "",
+  "club": "Google Developer Group",
+  "summary": "How good can you prompt? Prompt Battle – Test Your AI Instruction Skills",
+  "description": "Prompt Battle is an exciting tech showdown where your words become your strongest tool.\nParticipants compete to craft smart, clear, and powerful prompts that push AI to deliver precise and meaningful results.\nWith three fast-paced rounds and rising difficulty, the event challenges logic, creativity, and attention to detail.\nNo coding, just sharp thinking and communication.\nIf you can talk to AI better than others, this is your battle to win.",
+  "rules": [
+   "The event has three rounds, and participants will be eliminated after each round.",
+   "Participants must use only the AI tool provided by the organizers.",
+   "Strictly follow all given constraints such as word limit, format, tone, and content.",
+   "Use of mobile phones, external websites, notes, or help from others is not allowed.",
+   "Each round will have a fixed time limit, and late submissions will not be accepted.",
+   "In the final round, participants must modify a prompt live and explain their idea briefly.",
+   "Marks will be given based on clarity of prompt, correctness of output, and rule-following.",
+   "The judges' decision will be final."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: Prompt Sprint (Elimination Round)",
+    "points": [
+     "Participants are given multiple short tasks where they must generate AI outputs by strictly following given constraints such as word limits, output format, tone, and content restrictions.",
+     "This round focuses on accuracy, attention to detail, and basic control over AI-generated responses."
+    ]
+   },
+   {
+    "title": "Round 2: Structured Prompt Challenge",
+    "points": [
+     "Shortlisted participants are provided with one real-world technical task such as generating interview questions, a structured study plan, or a technical explanation.",
+     "Participants must design a detailed and well-structured prompt to obtain a complete and usable AI output."
+    ]
+   },
+   {
+    "title": "Round 3: Live Prompt Fix (Final Round)",
+    "points": [
+     "Finalists participate in a live on-stage round where they are given a poorly written prompt or an incorrect AI-generated output.",
+     "Participants must improve the prompt in real time and briefly explain their approach to the judges."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "The event is open to 1st, 2nd, and 3rd year engineering students from all branches.",
+   "Participants should have basic knowledge of AI tools like ChatGPT or similar.",
+   "No coding knowledge is required for this event.",
+   "Participants must be comfortable reading, typing, and writing in English.",
+   "Basic logical thinking and attention to instructions is enough to participate"
+  ],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 140,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 3000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 2000
+   }
+  ],
+  "order": 24
+ },
+ {
+  "slug": "sensorix",
+  "kind": "technical",
+  "title": "Sensorix",
+  "tagline": "",
+  "club": "EEE",
+  "summary": "Decode,Debug ,Design!",
+  "description": "SENSORIX is a technical challenge that evaluates participants’ mastery of instrumentation, sensors, signals, and control systems through analytical quizzes, debugging tasks, and industrial case studies.\nThe event focuses on real-world problem solving, diagnostic reasoning, and system-level thinking under competitive conditions.",
+  "rules": [
+   "Participants should follow the instructions given by the coordinators.",
+   "Components provided should be handled carefully to avoid damage.",
+   "Decision made by the judges are final."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1",
+    "points": [
+     "Challenges participants to decode sensor behavior, signals, control logic, and industrial symbols through quiz"
+    ]
+   },
+   {
+    "title": "Round 2",
+    "points": [
+     "Pushes participants to hunt down faults, correct flawed instrumentation setups, and explain the real-world impact of each error."
+    ]
+   },
+   {
+    "title": "Round 3",
+    "points": [
+     "Teams have to engineer complete sensing and control solutions by choosing the right sensors, designing system blocks, and defining robust control strategies for the problem statements provided."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Participants should follow the instructions given by the coordinators.",
+   "Components provided should be handled carefully to avoid damage.",
+   "Decision made by the judges are final."
+  ],
+  "bring": [],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 25,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 350,
+    "feeUnit": "team"
+   }
+  ],
+  "prizes": [],
+  "order": 25
+ },
+ {
+  "slug": "level-up",
+  "kind": "non-technical",
+  "title": "Level Up",
+  "tagline": "The Game Fest",
+  "club": "Women Empowerment Cell",
+  "summary": "Move fast, think smart, play hard and level up through thrilling challenges and epic teamwork!",
+  "description": "THE GAME FEST is an exciting and interactive team-based competition organized by the Women Empowerment Cell, designed to test participants' agility, presence of mind, problem-solving ability, and strategic thinking.\nThrough four thrilling rounds inspired by popular game concepts, teams will navigate challenges that demand coordination, quick decisions, and effective communication.\nFrom freezing to the beat, cracking levels under pressure, rapid-fire thinking, to detecting the hidden imposter, this event promises fun, intensity, and empowerment — all in one unforgettable experience.",
+  "rules": [
+   "Participants must strictly follow the instructions given by the coordinators and volunteers.",
+   "Any form of misconduct or rule violation will lead to immediate disqualification.",
+   "Time penalties will be applied wherever specified.",
+   "Decisions taken by the judges and event coordinators will be final and binding.",
+   "Teams must be present at the venue at least 10 minutes before the event begins."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1",
+    "points": [
+     "Freeze the Beat Participants may move only while the music plays and must freeze instantly when it stops.",
+     "Obstacles will be placed along the path to challenge coordination and focus.",
+     "Teams completing the course in the shortest time while following rules earn higher points."
+    ]
+   },
+   {
+    "title": "Round 2",
+    "points": [
+     "Level Lockdown A progressive level-based challenge consisting of four subtasks.",
+     "After each task, teams must correctly answer a question to proceed.",
+     "Incorrect answers result in a two-minute time penalty.",
+     "Teams are ranked based on levels completed and completion time."
+    ]
+   },
+   {
+    "title": "Round 3: Fast Hands, Sharp Minds Five teams compete simultaneously.",
+    "points": [
+     "Teams must complete a quick task to earn the chance to answer questions based on general knowledge and women leaders.",
+     "Correct answers score points, while wrong answers pass the opportunity to the next eligible team."
+    ]
+   },
+   {
+    "title": "Round 4",
+    "points": [
+     "Among Us A strategy and persuasion-based round where teams discuss, vote, and defend themselves to identify the hidden imposter.",
+     "Points are awarded for logical reasoning, survival strategy, and convincing communication.",
+     "The best performers advance to claim top honors."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Participants must register in teams of two members.",
+   "Basic general knowledge and willingness to actively participate in physical and mental tasks."
+  ],
+  "bring": [
+   "A pen and College Id card and mobile phone"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 26
+ },
+ {
+  "slug": "first-day-first-show",
+  "kind": "non-technical",
+  "title": "First Day First Show",
+  "tagline": "",
+  "club": "Creative Arts Club",
+  "summary": "Lights, Camera, Chaos!",
+  "description": "Step into the spotlight with First Day First Show, the ultimate cinematic challenge! This isn't your typical movie quiz, it's a high energy test of creativity, spontaneity, and teamwork.",
+  "rules": [
+   "Teams must consist of 3 participants.",
+   "Follow the time limits for each round strictly.",
+   "Instructions given by coordinators must be followed at all times.",
+   "Winners will be decided based on the overall score across all rounds."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1",
+    "points": [
+     "Title Card Draw or scribble a movie title or song while your teammates guess it."
+    ]
+   },
+   {
+    "title": "Round 2",
+    "points": [
+     "Intermission Create and perform a humorous advertisement for a randomly assigned object."
+    ]
+   },
+   {
+    "title": "Round 3",
+    "points": [
+     "Climax Narrate a continuous story that instantly adapts to changing images on screen."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "No prior experience or special skills required, anyone can participate.",
+   "Just bring your creativity, enthusiasm, and team spirit."
+  ],
+  "bring": [
+   "College ID Card"
+  ],
+  "teamMin": 3,
+  "teamMax": 3,
+  "capacity": 150,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 27
+ },
+ {
+  "slug": "zanjora",
+  "kind": "non-technical",
+  "title": "Zanjora",
+  "tagline": "The Jungle Awaits",
+  "club": "Eco Club",
+  "summary": "Decide Today. Survive Tomorrow.",
+  "description": "The Jungle Awaits is a high-intensity, Jumanji-inspired survival experience that transforms environmental awareness into action.\nSet in a competitive jungle ecosystem, participants must make smart decisions under pressure, bidding for limited resources, defending territories, navigating uncertainty, and planning for long-term survival.",
+  "rules": [
+   "Each team must consist of exactly two members",
+   "Participants must follow the rules explained before each round",
+   "Usage of mobiles phones is not entertained.",
+   "Auction items are limited and must be used strategically",
+   "Fair play is mandatory, misconduct leads to disqualification",
+   "Participants are expected to maintain discipline and respect the event theme"
+  ],
+  "rounds": [
+   {
+    "title": "Rounds conducted is given as a hint in th poster! Do crack it!",
+    "points": []
+   }
+  ],
+  "prerequisites": [
+   "No prior knowledge required.",
+   "Basic logical thinking and decision-making skills"
+  ],
+  "bring": [
+   "A pen and College Id card"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 150,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 28
+ },
+ {
+  "slug": "track-tone-treasure",
+  "kind": "non-technical",
+  "title": "Track-Tone-Treasure",
+  "tagline": "",
+  "club": "Paws and Wings",
+  "summary": "Guess it. Hear it. Find it.",
+  "description": "This event is a three-round animal-themed challenge that blends clue-based guessing, sound imitation, and a mini treasure hunt.\nTeams test their communication, creativity, and coordination as they move from decoding animal clues to identifying sounds and finally racing to uncover the hidden treasure.\nFast-paced, interactive, and designed purely for fun.",
+  "rules": [
+   "Teams must consist of 2 to 3 members.",
+   "Participants must complete all three rounds to qualify.",
+   "No external help or use of mobile phones is allowed during the event.",
+   "Clues and animal names must not be directly revealed to teammates.",
+   "Judges' decisions are final and binding.",
+   "Any form of misconduct or rule violation will lead to disqualification.",
+   "Participants must follow time limits strictly in each round."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1",
+    "points": [
+     "Teams identify or imitate animal and bird sounds in a fast-paced sound challenge."
+    ]
+   },
+   {
+    "title": "Round 2",
+    "points": [
+     "One player picks a hidden animal or bird name and gives indirect clues while the teammate guesses without seeing it."
+    ]
+   },
+   {
+    "title": "Round 3",
+    "points": [
+     "Teams solve simple clues and race across the venue to locate the final treasure."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "No prior knowledge required.",
+   "Open to all participants who have registered.",
+   "Basic communication and teamwork skills"
+  ],
+  "bring": [
+   "A pen and College Id card"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 29
+ },
+ {
+  "slug": "operation-endurance",
+  "kind": "non-technical",
+  "title": "Operation Endurance",
+  "tagline": "The Ultimate Obstacle Challenge",
+  "club": "NCC",
+  "summary": "Push your limits. Beat the clock. Prove your endurance.",
+  "description": "Navigate a series of thrilling obstacles and race against the clock — the fastest finisher wins it all.",
+  "rules": [
+   "Individual participation only",
+   "Complete all obstacles in sequence",
+   "Participant with least total time wins",
+   "Penalties for rule violations",
+   "Judges' decision is final"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Open to all students with basic physical fitness."
+  ],
+  "bring": [
+   "College ID card"
+  ],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 30
+ },
+ {
+  "slug": "into-the-upside-down",
+  "kind": "non-technical",
+  "title": "Into the Upside Down",
+  "tagline": "",
+  "club": "Rotaract",
+  "summary": "Step into the Upside Down and race against time to solve the mystery and escape",
+  "description": "An immersive Stranger Things-inspired escape experience that tests your mind, nerves, and teamwork.\nA fast-paced mystery escape where every clue, signal, and second matters.",
+  "rules": [
+   "Teams must consist of two participants only.",
+   "Follow all instructions given by volunteers and coordinators strictly.",
+   "Mobile phones and electronic devices are not permitted unless allowed by coordinators.",
+   "Safety, discipline, and fair play are mandatory throughout the event.",
+   "The judges and coordinators decision will be final."
+  ],
+  "rounds": [
+   {
+    "title": "Case Files",
+    "points": [
+     "Teams of two solve themed logic puzzles within a time limit.",
+     "Top teams advance."
+    ]
+   },
+   {
+    "title": "The Upside Down Escape",
+    "points": [
+     "Teams complete three tasks to collect keywords: * Silent light-based communication * Non-verbal action sequence challenge * Blindfolded obstacle navigation with guided instructions"
+    ]
+   }
+  ],
+  "prerequisites": [
+   "No prior knowledge needed, just bring your partner, jump in, and enjoy the challenge"
+  ],
+  "bring": [
+   "A Pen and College Id Card"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 150,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 31
+ },
+ {
+  "slug": "the-master-heist",
+  "kind": "non-technical",
+  "title": "The Master Heist",
+  "tagline": "",
+  "club": "Rotaract",
+  "summary": "Think. Plan. Execute — The Master Heist",
+  "description": "The Master Heist is a high-energy, heist-themed team challenge that tests logic, strategy, and execution through a thrilling multi-round experience where smart planning matters more than speed.",
+  "rules": [
+   "Teams must consist of two participants and report to the venue on time with a valid college ID card.",
+   "Use of mobile phones or electronic devices is prohibited unless permitted by coordinators.",
+   "Participants must follow all instructions, interact only within their team, and avoid running or entering restricted areas.",
+   "Any malpractice or damage to property will lead to disqualification.",
+   "Judges' decisions are final."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic logical thinking skills and teamwork are required.",
+   "No prior technical or domain knowledge is necessary."
+  ],
+  "bring": [
+   "A Pen and College Id Card"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 150,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 32
+ },
+ {
+  "slug": "the-wizarding-trials",
+  "kind": "non-technical",
+  "title": "The Wizarding Trials",
+  "tagline": "",
+  "club": "Rotaract",
+  "summary": "A magical team-based challenge testing logic, coordination, and creativity in a Harry Potter-themed world.",
+  "description": "Step into the magical world of Hogwarts with The Wizarding Trials, a thrilling Harry Potter-themed team event designed to challenge your logic, coordination, creativity, and teamwork.\nParticipants will face a series of wizard-inspired trials—from decoding spells and building enchanted towers to brewing potions and solving cinematic mysteries.\nWith progressive difficulty across three exciting rounds, the event promises immersive gameplay, intense competition, and unforgettable fun for every aspiring wizard.",
+  "rules": [
+   "Each team must have exactly 2 members.",
+   "Participants should follow the instructions given by the coordinators.",
+   "Fair play and teamwork are expected throughout the event.",
+   "Use of mobile phones or external assistance is not permitted.",
+   "The judge's and coordinator's decisions are final."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "No prerequisites - just bring your curiosity and team spirit"
+  ],
+  "bring": [
+   "College ID card"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 120,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 33
+ },
+ {
+  "slug": "breaking-bad",
+  "kind": "non-technical",
+  "title": "Breaking Bad",
+  "tagline": "",
+  "club": "NSS",
+  "summary": "Break limits, crack puzzles, and battle through thrilling skill-based challenges.",
+  "description": "Breaking Bad is one of Yukta's longest non-technical events, themed Break Limits.\nBeat Time.\nDominate, with 4 action-packed rounds and 10 challenging games.",
+  "rules": [
+   "Your curiosity to explore, think, and take on challenges.",
+   "Team size must consist of 2 members.",
+   "Participants must strictly follow the instructions given in each particular round.",
+   "Judges' decisions will be final and binding.",
+   "Failure to follow rules may lead to disqualification."
+  ],
+  "rounds": [
+   {
+    "title": "4 Rounds with 10 exclusive games",
+    "points": []
+   },
+   {
+    "title": "Round 1: Observe, decode, and let logic guide your first move.",
+    "points": []
+   },
+   {
+    "title": "Round 2: Time plays tricks — stay focused and trust your instincts.",
+    "points": []
+   },
+   {
+    "title": "Round 3: Memory, teamwork, and communication decide your survival.",
+    "points": []
+   },
+   {
+    "title": "Final Round",
+    "points": [
+     "Speed meets strategy — only one team breaks through."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "No prior knowledge required — just your curiosity and courage."
+  ],
+  "bring": [
+   "Valid college id card"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 125,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 34
+ },
+ {
+  "slug": "the-unattended-class",
+  "kind": "non-technical",
+  "title": "The Unattended Class",
+  "tagline": "",
+  "club": "IB",
+  "summary": "A Classroom mapped by clues.",
+  "description": "The Unattended Class is an immersive, classroom-based mystery where teams investigate a series of unexplained student absences through clues hidden in plain sight.\nBy observing, connecting, and interpreting what was left behind, participants reconstruct the sequence of events and uncover the truth.\nA focused, story-driven experience that rewards attention to detail, teamwork, and clear reasoning.",
+  "rules": [
+   "4 members per team and Participants must follow the instructions provided inside the classroom and handle all materials with care.",
+   "Running, tampering with setups, or removing any props from the venue is strictly prohibited."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic observation and logical reasoning skills, along with effective teamwork, are required; no prior technical or domain knowledge is necessary."
+  ],
+  "bring": [
+   "A Pen, a Smartphone and College ID card"
+  ],
+  "teamMin": 3,
+  "teamMax": 3,
+  "capacity": 150,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 35
+ },
+ {
+  "slug": "kollywood-maze",
+  "kind": "non-technical",
+  "title": "Kollywood Maze",
+  "tagline": "",
+  "club": "IB",
+  "summary": "Tamil Cinema thaan key eh!",
+  "description": "Kollywood Maze is a fast-paced maze challenge where teams navigate their way using clues inspired by iconic Tamil cinema scenes, dialogues, and visuals.\nBy connecting film knowledge with logical thinking, participants find the correct path and race to the finish.",
+  "rules": [
+   "2-4 members per team and Participants must follow the instructions given for each round and play fairly within the allotted time.",
+   "Use of external help, mobile phones (unless permitted), or any form of misconduct will result in disqualification."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic observation and logical reasoning skills, along with effective teamwork, are required; no prior technical or domain knowledge is necessary."
+  ],
+  "bring": [
+   "A pen and College Id Card"
+  ],
+  "teamMin": 3,
+  "teamMax": 3,
+  "capacity": 150,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 36
+ },
+ {
+  "slug": "flavourquest",
+  "kind": "non-technical",
+  "title": "FlavourQuest",
+  "tagline": "",
+  "club": "iTech Cooks",
+  "summary": "Every clue adds a flavour !",
+  "description": "Flavour Quest is an interactive team event where participants follow clues to collect ingredients, solve sensory challenges, and transform their finds into a creative flameless dish.",
+  "rules": [
+   "Teams must consist of 3 members.",
+   "Follow the clues carefully; skipping steps may lead to disqualification.",
+   "Handle all ingredients and materials hygienically.",
+   "Respect the time limit for each round.",
+   "No external help is allowed from non-team members."
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: Advantage Task( Texture Box Round)",
+    "points": []
+   },
+   {
+    "title": "Round 2: Treasure Hunt (Ingredient Collection)",
+    "points": []
+   },
+   {
+    "title": "Round 3: Flameless Cooking",
+    "points": []
+   }
+  ],
+  "prerequisites": [
+   "Ability to follow clues and manage time effectively.",
+   "No prior cooking experience required."
+  ],
+  "bring": [
+   "A Pen , Valid college ID and Smartphone"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 37
+ },
+ {
+  "slug": "the-battle-grounds",
+  "kind": "non-technical",
+  "title": "The Battle Grounds",
+  "tagline": "",
+  "club": "SHA",
+  "summary": "An intense Arena to showcase your battle spirit",
+  "description": "The Battle Grounds - Where Strategy meets competition\nBattleground is a team-based event that tests skill, strategy, and teamwork under pressure. All teams compete in Preliminary mini-games, from which the top 8 teams qualify for the Mains. In the Mains, each team starts with 200 battle points and competes across four rounds—three point-reduction rounds followed by one point-addition round. Teams earn or lose points based on performance, coordination, and strategy, and the final rankings are determined by the total battle points after all rounds.",
+  "rules": [
+   "The Team must follow the rules given before each round",
+   "Team Members are strictly prohibited from using mobile phones ( unless asked to use )"
+  ],
+  "rounds": [
+   {
+    "title": "Prelims - 4 Mini Battles [ Qualifier Round ]",
+    "points": []
+   },
+   {
+    "title": "Mains - 4 Battles to Test your Battle Strength",
+    "points": []
+   },
+   {
+    "title": "Battle 1 - Crimson Floor Survival",
+    "points": []
+   },
+   {
+    "title": "Battle 2 - Clash of Domains",
+    "points": []
+   },
+   {
+    "title": "Battle 3 - Warship Combat",
+    "points": [
+     "Fleet Strike"
+    ]
+   },
+   {
+    "title": "Battle 4 - Criss-Cross GO!!",
+    "points": []
+   },
+   {
+    "title": "Finally Whirl Of Fate [ Compensation round ]for individuals to win some mysterious prizes",
+    "points": []
+   }
+  ],
+  "prerequisites": [
+   "A Team of exactly 4 members"
+  ],
+  "bring": [
+   "College ID card"
+  ],
+  "teamMin": 3,
+  "teamMax": 3,
+  "capacity": 80,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 38
+ },
+ {
+  "slug": "aataarangam",
+  "kind": "non-technical",
+  "title": "AataArangam",
+  "tagline": "",
+  "club": "Iynthinai Tamil Mandram",
+  "summary": "Play the past, feel the thrill Tamil tradition unleashed!! \"பழமை\" never gets boring!",
+  "description": "AataArangam is a fun-packed event where teams flick stones in 5 Kal, race in Paramapatham, test their aim in Undhikozh, bite murukkus in Murukku Kadithal, and burst balloons in Balloon Udaithal a thrilling mix of skill, strategy, and teamwork that brings tradition to life!",
+  "rules": [
+   "Teams must consist of 2 members.",
+   "Play fair, cheer loud, and keep the vibes positive.",
+   "Follow organizers' instructions for a smooth and safe game."
+  ],
+  "rounds": [
+   {
+    "title": "Game 1",
+    "points": [
+     "Paramapatham"
+    ]
+   },
+   {
+    "title": "Game 2",
+    "points": [
+     "Five Stones"
+    ]
+   },
+   {
+    "title": "Game 3",
+    "points": [
+     "Balloon Udaithal"
+    ]
+   },
+   {
+    "title": "Game 4",
+    "points": [
+     "Undhikozh"
+    ]
+   },
+   {
+    "title": "Game 5",
+    "points": [
+     "Murukku Kadithal"
+    ]
+   }
+  ],
+  "prerequisites": [
+   "Open to all students; participation in teams is required (2 members per team). 2) Enthusiasm, energy, and a love for tradition, no experience needed!"
+  ],
+  "bring": [
+   "Valid College ID card"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 39
+ },
+ {
+  "slug": "blind-bomb-squad",
+  "kind": "non-technical",
+  "title": "Blind Bomb Squad",
+  "tagline": "",
+  "club": "Youth Red Cross",
+  "summary": "A high-pressure team game where players must communicate clearly to defuse a bomb before time runs out.",
+  "description": "A high-pressure communication challenge where one player acts blindly while teammates guide them using logic, precision, and trust—defuse the bomb before time runs out.",
+  "rules": [
+   "Teams must consist of 2–5 members",
+   "One member will act as the Specialist, others as Experts",
+   "Specialist cannot see the manual and Experts cannot see the bomb",
+   "Communication must be verbal only (no gestures, photos, or screens)",
+   "Follow instructions exactly—mistakes cost time",
+   "Remain calm, clear, and respectful throughout the game",
+   "Organizers' decisions are final"
+  ],
+  "rounds": [
+   {
+    "title": "Round 1",
+    "points": [
+     "Observation Round The Specialist views a symbol or setup and must describe it verbally to the Experts without showing it."
+    ]
+   },
+   {
+    "title": "Round 2",
+    "points": [
+     "Analysis Round The Experts search the manual, identify the correct symbol, and relay precise instructions to the Specialist."
+    ]
+   },
+   {
+    "title": "Round 3",
+    "points": [
+     "Execution Round The Specialist follows the instructions to defuse the bomb.",
+     "Incorrect actions result in time penalties."
+    ]
+   }
+  ],
+  "prerequisites": [
+   "No Prior Knowledge required.",
+   "Basic Communication and team work skills"
+  ],
+  "bring": [
+   "Team of 2–5 members.",
+   "Pen and paper"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 150,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 40
+ },
+ {
+  "slug": "quiz-carnival",
+  "kind": "non-technical",
+  "title": "Quiz Carnival",
+  "tagline": "",
+  "club": "iTech Intellect Quiz Club",
+  "summary": "Where Curiosity meets Fun",
+  "description": "A high-energy quiz carnival that transforms everyday knowledge into an exciting team-based experience full of fun, laughter, and surprises.",
+  "rules": [
+   "Teams must consist of exactly 2 members.",
+   "Participants must complete each round to qualify to the next round.",
+   "No external help or use of mobile phones is allowed during the event.",
+   "Any form of misconduct or rule violation will lead to disqualification.",
+   "Participants must be on time to attend the event.",
+   "The judges' decisions regarding selection and scoring are final."
+  ],
+  "rounds": [
+   {
+    "title": "EMOJI TO SITUATION",
+    "points": []
+   },
+   {
+    "title": "REAL OR FAKE",
+    "points": []
+   },
+   {
+    "title": "WHAT HAPPENS NEXT",
+    "points": []
+   },
+   {
+    "title": "REVERSE LYRICS",
+    "points": []
+   }
+  ],
+  "prerequisites": [
+   "Basic observation, logical reasoning and effective teamwork are required.",
+   "Prior knowledge about the event subjects are not needed."
+  ],
+  "bring": [
+   "A Pen, College Id Card and Smartphone"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 41
+ },
+ {
+  "slug": "pixelora",
+  "kind": "non-technical",
+  "title": "Pixelora",
+  "tagline": "",
+  "club": "Photography Club",
+  "summary": "See It. Frame It. Feel It.",
+  "description": "PIXELORA is a fast-paced, on-the-spot mobile photography contest where creativity, observation, and storytelling take center stage—no fancy gear, just your vision and mobile eyes with on spot themes.",
+  "rules": [
+   "Only mobile phone cameras are permitted.",
+   "DSLR, mirrorless cameras, external lenses, or any professional equipment are strictly prohibited.",
+   "Photos must be captured only during the event duration and within the campus.",
+   "Only basic in-phone edits (crop, exposure, contrast) are allowed.",
+   "Use of third-party editing apps is not permitted.",
+   "Each participant may submit only the specified number of photographs within the given time.",
+   "Final decision will be strictly decided by event managers (experts)."
+  ],
+  "rounds": [
+   {
+    "title": "1 round with 3 themes",
+    "points": []
+   }
+  ],
+  "prerequisites": [
+   "A smartphone with a camera and a creative eye to capture the theme."
+  ],
+  "bring": [
+   "Smartphone with a functional camera, Sufficient battery charge, Internet access for photo submission, DSLRs, mirrorless cameras, external lenses, or any other professional camera equipment are strictly not allowed"
+  ],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 42
+ },
+ {
+  "slug": "escape-the-cosmos",
+  "kind": "non-technical",
+  "title": "Escape the Cosmos",
+  "tagline": "",
+  "club": "Astronomy Club",
+  "summary": "Race through the universe, solve cosmic puzzles, and escape before time runs out",
+  "description": "Escape the Cosmos is a fast-paced, non-technical, astronomy-themed event featuring three exciting rounds of celestial clues and time-bound challenges, where only the quickest and most accurate team emerges victorious.",
+  "rules": [
+   "Each team must consist of 4 members.",
+   "Participants must follow the coordinators' instructions at all times.",
+   "All tasks must be completed within the given time limit.",
+   "External help or unfair means are strictly prohibited.",
+   "The team that finishes fastest with correct answers will qualify for the next round."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic interest in astronomy and enthusiasm to participate in team-based fun activities."
+  ],
+  "bring": [
+   "College ID card"
+  ],
+  "teamMin": 3,
+  "teamMax": 3,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 43
+ },
+ {
+  "slug": "escape-express",
+  "kind": "non-technical",
+  "title": "Escape Express",
+  "tagline": "",
+  "club": "Readers' Club @ The Malgudi Junction & NSS",
+  "summary": "No Ticket, No Train. Earn your Way Out!",
+  "description": "Solve a bunch of puzzles, and get your escape route to race across all four platforms set across the campus.\nAnswer the questions at each platform, vote for your favourites, get your card stamped and race to the next one before another team catches up!",
+  "rules": [
+   "Team members- upto 4",
+   "Participants must follow instructions carefully",
+   "The team that finishes first and the team whose answers get the most number of votes win"
+  ],
+  "rounds": [
+   {
+    "title": "Round 1: Escape Malgudi Junction",
+    "points": []
+   },
+   {
+    "title": "Round 2: Four Platforms, Several Opinions (None of them wrong)",
+    "points": []
+   }
+  ],
+  "prerequisites": [
+   "Team work, wit and speed.",
+   "No prior knowledge required"
+  ],
+  "bring": [
+   "A pen, College ID Card, Comfortable footwear"
+  ],
+  "teamMin": 2,
+  "teamMax": 2,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 150,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [
+   {
+    "place": "Winner",
+    "amount": 2000
+   },
+   {
+    "place": "Runner-up",
+    "amount": 1000
+   }
+  ],
+  "order": 44
+ },
+ {
+  "slug": "hands-on-computer-vision-with-ml",
+  "kind": "workshop",
+  "title": "Hands On Computer Vision with ML",
+  "tagline": "From Webcam to Model",
+  "club": "AI & DS",
+  "summary": "Build a real-time computer vision and machine learning system from scratch and watch your model work live.",
+  "description": "Move beyond theory and build real, working AI systems in VisionCraft, a fully hands-on Computer Vision and Machine Learning workshop geared toward practical application.\nWe focus on the critical engineering decisions behind interpreting visual data, guiding you through the entire lifecycle-from preparing your own datasets and comparing various models to understanding exactly why specific approaches work best for real-world scenarios.\nBy the end of the workshop, you will have successfully designed, trained, and deployed a complete vision-based ML system operating on live input, giving you the industry-relevant experience and confidence needed to independently solve complex problems and significantly strengthen your project portfolio.",
+  "rules": [
+   "Participants must bring their own laptops",
+   "Required packages will be installed during the FN session",
+   "Active participation is mandatory throughout the workshop",
+   "E-certificates will be provided only to participants who complete the hands-on activities"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Laptop (mandatory)",
+   "Visual Studio Code (VS Code) installed",
+   "Interest in Computer Vision and Machine Learning"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 70,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 45
+ },
+ {
+  "slug": "from-prompts-to-agents",
+  "kind": "workshop",
+  "title": "From Prompts to Agents",
+  "tagline": "Creating Agentic AI with n8n",
+  "club": "AI & DS",
+  "summary": "Build autonomous AI agents that turn prompts into actions using n8n.",
+  "description": "Welcome to AgentX, a futuristic hands-on workshop where you don't just use AI you build it to work for you.\nLearn how to create intelligent AI agents that can understand goals, make decisions, and execute tasks automatically.Participants will design powerful prompts and connect them to real-world actions like emails, APIs, and live data using n8n, turning ideas into autonomous workflows.Walk out with your own AI agent built by you that can think, act, and get things done.",
+  "rules": [
+   "Bring your own laptop",
+   "Follow lab instructions carefully",
+   "Be on time for all sessions"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Laptop 2) No prior coding or AI experience required"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 70,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 46
+ },
+ {
+  "slug": "building-intelligent-ai-systems-with-mcp-servers",
+  "kind": "workshop",
+  "title": "Building Intelligent AI Systems with MCP Servers",
+  "tagline": "",
+  "club": "AI & DS",
+  "summary": "Build your first MCP server and learn how AI models securely interact with tools, services, and external systems.",
+  "description": "This workshop offers a hands-on introduction to building MCP (Model Context Protocol) servers, enabling AI models to securely interact with external tools, APIs, and data sources.\nParticipants will learn how MCP acts as a standardized bridge between large language models and real-world systems, making AI applications more dynamic, reliable, and production-ready.\nThrough guided explanations, live demonstrations, and practical exercises, attendees will understand MCP server architecture, request–response flows, and tool integration patterns.\nBy the end of the session, participants will be able to design and deploy their own MCP server, empowering AI models to move beyond static conversations and perform meaningful actions in real-world applications.",
+  "rules": [
+   "Participants must bring their own laptops",
+   "To receive a certificate, attendance is mandatory for both forenoon and afternoon sessions",
+   "The forenoon session will primarily focus on theoretical concepts",
+   "The afternoon session will focus on hands-on coding and implementation",
+   "Active participation is expected throughout the workshop"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic programming knowledge in Python 2)Laptop (mandatory) 3)Visual Studio Code installed 4)GitHub account created prior to the workshop"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 150,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 47
+ },
+ {
+  "slug": "webai-workshop",
+  "kind": "workshop",
+  "title": "WebAI Workshop",
+  "tagline": "AI Powered Websites in 2 Minutes",
+  "club": "AI & DS",
+  "summary": "Where Web Development Meets AI!  Build an AI powered website using advanced technology stacks in a matter of minutes.",
+  "description": "AI-Powered Websites in 2 Minutes – WebAI Workshop is a hands-on technical session that shows students how to integrate AI features into modern websites quickly and easily.\nParticipants will learn how to connect AI tools and APIs to web applications through live demos and guided practice, without needing prior knowledge of machine learning.\nThe workshop focuses on real-world applications of AI in web development, helping students build smarter, more interactive websites using advanced tech stacks in minutes.",
+  "rules": [],
+  "rounds": [],
+  "prerequisites": [
+   "* Laptop with internet connectivity",
+   "* Basic understanding of HTML/CSS is helpful but not mandatory",
+   "* No prior knowledge of AI or Machine Learning is required"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 150,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 48
+ },
+ {
+  "slug": "drone-surveying-workshop",
+  "kind": "workshop",
+  "title": "Drone Surveying Workshop",
+  "tagline": "",
+  "club": "Civil",
+  "summary": "Learn how drones are used for modern land surveying and mapping.",
+  "description": "This workshop introduces students to the future of surveying using drone technology, where participants will learn how aerial data is captured, processed, and used for real-time civil engineering projects such as mapping, inspection, and site analysis.",
+  "rules": [
+   "Follow all safety instructions while handling the drone.",
+   "Use the drone only in the assigned flying area."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "NIL"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 49
+ },
+ {
+  "slug": "sketchup-workshop",
+  "kind": "workshop",
+  "title": "SketchUp Workshop",
+  "tagline": "",
+  "club": "Civil",
+  "summary": "Learn to create 3D building models easily using SketchUp.",
+  "description": "This workshop helps students explore creative and technical design by building realistic 3D models of houses, interiors, and structures, making their ideas come alive through simple and powerful visualization tools.",
+  "rules": [
+   "Start with basic models before moving to complex designs.",
+   "Save your work regularly during the session."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "NIL"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 50
+ },
+ {
+  "slug": "the-mern-playbook",
+  "kind": "workshop",
+  "title": "The MERN Playbook",
+  "tagline": "Building Industry Ready Full Stack Development",
+  "club": "CSE",
+  "summary": "Where Learning Meets Real-World Development",
+  "description": "The MERN Playbook is not just another coding workshop—it's a deep dive into how real product companies build, structure, and scale web applications.\nDesigned as an intensive, hands-on experience, this workshop bridges the critical gap between academic concepts and industry-grade development practices.\nWhile many students learn individual languages and frameworks in isolation, The MERN Playbook focuses on the end-to-end product mindset that companies actually expect.\nParticipants will learn how MongoDB, Express.js, React, and Node.js work together as a single, powerful ecosystem to build a complete full-stack application from scratch.\nThe workshop emphasizes clean project architecture, backend API design, frontend-backend integration, and best practices used in professional teams.\nYou'll move beyond copy-paste tutorials and \"it works on my machine\" code to writing scalable, maintainable, and production-ready software.\nTailored especially for beginners, this session offers a high-impact introduction to modern web engineering—empowering participants with the confidence, clarity, and skills needed to think like developers in real tech companies.",
+  "rules": [],
+  "rounds": [],
+  "prerequisites": [
+   "NIL"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 60,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 51
+ },
+ {
+  "slug": "flutter-fast",
+  "kind": "workshop",
+  "title": "Flutter Fast",
+  "tagline": "Build Apps in a Flash",
+  "club": "CSE",
+  "summary": "Don't just use apps. Create them.",
+  "description": "Step into the world of mobile app development — and walk out with your own app in just one day!\nFlutter Fast is a high-energy, hands-on workshop that takes you from zero to app in record time using Flutter, Google’s powerful cross-platform framework.\nDesigned for beginners and tech enthusiasts alike, this immersive experience blends live coding, practical exercises, and real-world app building — all in a single action-packed day.\nLearn how modern mobile apps are built using a single codebase, master Flutter’s UI widgets and navigation, and bring your ideas to life with clean, responsive designs.\nNo prior app development experience required — just curiosity and passion!\nWhat you’ll gain Build and run a complete mobile app in one day\nLearn Flutter & Dart from scratch\nExperience real-time coding and guided development\nGain confidence to start your app development journey\nIf you've ever dreamed of creating your own mobile app — this is where it begins.\nCode fast.\nBuild smart.\nLaunch your first app.",
+  "rules": [],
+  "rounds": [],
+  "prerequisites": [
+   "NIL"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 1000,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 52
+ },
+ {
+  "slug": "hands-on-game-development-workshop-with-godot",
+  "kind": "workshop",
+  "title": "Hands-on Game Development Workshop with Godot",
+  "tagline": "",
+  "club": "CSE",
+  "summary": "Build. Battle. Play. Create Your First Game in a Day!",
+  "description": "This workshop is a full-day, beginner-friendly hands-on introduction to game development using the Godot Engine (v4).\nParticipants will learn essential game creation concepts—scenes, scripting, collisions, UI, animation, and exporting—while building a complete playable mini-game (\"Dungeon Dash\") from scratch.\nOver the course of the workshop, attendees will:\n● Set up a project in Godot\n● Implement player movement, combat, and enemy AI\n● Add health systems and UI\n● Polish the game with sound, animations, and effects\n● Export a working game build that they can take home\nNo prior game development experience is required.",
+  "rules": [],
+  "rounds": [],
+  "prerequisites": [
+   "Knowledge of any one coding language is appreciated.",
+   "Please bring your laptops on the day of the workshop"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 60,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 53
+ },
+ {
+  "slug": "chipstorm",
+  "kind": "workshop",
+  "title": "Chipstorm",
+  "tagline": "VLSI Meets Cadence",
+  "club": "ECE",
+  "summary": "Secure Before You Fabricate",
+  "description": "This workshop provides an industry-oriented, hands-on introduction to VLSI and integrated circuit design using Cadence EDA tools.\nParticipants will gain practical exposure to analog, digital, and mixed-signal design flows, starting from MOSFET fundamentals and schematic design to simulation, layout concepts, and verification techniques.\nThe session is carefully structured to bridge academic theory with real-world semiconductor industry practices, enabling students to design, simulate, and analyze circuits using professional IC design tools.\nBy the end of the workshop, participants will have the confidence to navigate Cadence environments and apply core VLSI concepts in practical chip design",
+  "rules": [
+   "This workshop is suitable for beginners with no prior exposure to Cadence or VLSI tools",
+   "Sessions include conceptual lectures, live demonstrations, and practical design exercises",
+   "Required software tools and learning resources will be introduced during the workshop",
+   "Active participation is encouraged to ensure effective learning",
+   "Participants will independently design and simulate circuits as part of the workshop"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basics of Digital Circuits and Mosfet"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 70,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 54
+ },
+ {
+  "slug": "bit2chip",
+  "kind": "workshop",
+  "title": "Bit2Chip",
+  "tagline": "Making RTL Real on FPGA Using Vivado",
+  "club": "ECE",
+  "summary": "Design Today. Tape-Out Tomorrow.",
+  "description": "Discover the fundamentals of VLSI design where logic meets silicon.\nThis workshop introduces participants to RTL design, digital logic, and FPGA architecture, while providing hands-on experience in designing, simulating, synthesizing, and implementing digital circuits using Xilinx Vivado, bridging the gap between theoretical concepts and real-world hardware design.",
+  "rules": [
+   "This workshop is beginner-friendly and no prior knowledge of VLSI or FPGA design is required.",
+   "A basic understanding of digital electronics is helpful but not mandatory.",
+   "All required software tools, including Xilinx Vivado, and learning resources will be introduced during the session.",
+   "Active participation in hands-on design exercises and interactive discussions is encouraged.",
+   "Participants can bring their laptop if needed, but not mandatory"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basics of Digital Circuits."
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 55
+ },
+ {
+  "slug": "learn-build-quantum",
+  "kind": "workshop",
+  "title": "Learn.Build.Quantum",
+  "tagline": "",
+  "club": "ECE",
+  "summary": "Lost in Bits,Found in Qubits.",
+  "description": "Discover the fundamentals of quantum computing where classical meets quantum.\nExplore qubits, quantum gates, and real quantum hardware, and gain hands-on experience building and running quantum circuits using IBM Qiskit .",
+  "rules": [
+   "This workshop is beginner-friendly and no prior knowledge of quantum computing is required.",
+   "Participants should have a basic understanding of classical science(helpful but not mandatory). 3)All required software tools and learning resources will be introduced during the session.",
+   "Active participation in hands-on exercises and discussions is encouraged."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "No prerequisites—open to beginners."
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 120,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 56
+ },
+ {
+  "slug": "iot-xplore",
+  "kind": "workshop",
+  "title": "IoT-Xplore",
+  "tagline": "ESP32 Edition",
+  "club": "ECE",
+  "summary": "Build it. Connect it. Make it smart",
+  "description": "Discover the world of connected intelligence with the ESP32.\nThis workshop takes participants from embedded fundamentals to full IoT development—programming the ESP32 with Arduino IDE, interfacing sensors, and working with key communication protocols.\nLearn to stream data to the cloud and build live dashboards on Blynk, then transition to AIoT by training and deploying TinyML models using Edge Impulse—transforming IoT devices into intelligent, real-time decision makers.",
+  "rules": [
+   "This workshop is beginner-friendly — no prior experience with ESP32 , IOT or embedded systems required.",
+   "Basic programming familiarity is helpful but not mandatory.",
+   "All necessary tools and software will be introduced during the session.",
+   "Open to all engineering branches, with applications adaptable to each domain.",
+   "Active involvement in hands-on exercises is encouraged."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "No prerequisite knowledge required."
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 100,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 57
+ },
+ {
+  "slug": "the-ai-eee-crossover",
+  "kind": "workshop",
+  "title": "The AI × EEE Crossover",
+  "tagline": "",
+  "club": "EEE",
+  "summary": "\"Where artificial intelligence crosses into real-world electrical systems and intelligent machines\"",
+  "description": "The AI × EEE Crossover is a hands-on technical workshop that explores how Artificial Intelligence integrates with real-world Electrical and Electronics Engineering systems. The workshop focuses on how intelligent algorithms move beyond software and become part of machines, controllers, power systems, and energy networks.\nParticipants will gain practical exposure to working with real sensor and IoT data, building Machine Learning and Deep Learning models for applications such as predictive maintenance, smart grid monitoring, and intelligent vehicle–energy interactions including V2G and V2X concepts.\nThe workshop also introduces system-level deployment using edge and cloud platforms and highlights how AI-driven solutions are implemented in industrial environments. By the end of the workshop, participants will leave with clear conceptual understanding, hands-on experience, and a structured roadmap to continue developing AI-driven engineering projects.",
+  "rules": [
+   "Participants must carry their own laptops for hands-on sessions",
+   "Active participation in hands-on activities and quizzes is expected",
+   "Instructions given by session coordinators must be followed during experiments",
+   "Internet connectivity is recommended for some demonstrations",
+   "Certificates will be provided only to participants who attend all sessions"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic knowledge of Electrical and Electronics Engineering fundamentals",
+   "Interest in artificial intelligence and intelligent systems",
+   "Noprior experience in Machine Learning or Deep Learning is required",
+   "Participants should bring their own laptops for hands-on sessions"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 70,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 58
+ },
+ {
+  "slug": "innodrive",
+  "kind": "workshop",
+  "title": "Innodrive",
+  "tagline": "Driveverse",
+  "club": "EEE",
+  "summary": "\"Learn, design, and optimize next-generation Intelligent electrical drive systems using simulation and AI\"",
+  "description": "This event focuses on drive mechanisms for induction motors, with an emphasis on understanding how drive-fed circuits for induction motors operate in practical applications. Participants will be taught the fundamentals of induction motor drives, including power electronic converters used for speed and torque control.\nThe workshop will also cover control algorithms for induction motor drives, followed by an introduction to AI-based implementation techniques to enhance performance, efficiency, and intelligent control.\nThe session concludes with hands-on simulation practice using MATLAB/Simulink, where participants will model, simulate, and analyze induction motor drive systems and their control strategies",
+  "rules": [],
+  "rounds": [],
+  "prerequisites": [
+   "Basic knowledge of Electrical Machines",
+   "Basic understanding of MATLAB/Simulink is preferred"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 59
+ },
+ {
+  "slug": "plc-nexus",
+  "kind": "workshop",
+  "title": "PLC Nexus",
+  "tagline": "",
+  "club": "EEE",
+  "summary": "Build Logic. Drive Automation",
+  "description": "This workshop provides an in-depth, practical understanding of Programmable Logic Controllers (PLC) and their critical role in modern industrial automation.\nParticipants will learn PLC architecture, I/O interfacing, industrial sensors and actuators, and control logic development using ladder logic.Through live demonstrations and hands-on programming sessions, attendees will implement real-time industrial control applications gaining exposure to industry-standard automation practices.",
+  "rules": [
+   "Participants must bring their own laptop",
+   "Active participation in hands-on programming is encouraged"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic knowledge of electrical circuits,logic gates",
+   "No prior PLC experience required"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 60
+ },
+ {
+  "slug": "zynth-ev",
+  "kind": "workshop",
+  "title": "Zynth EV",
+  "tagline": "",
+  "club": "EEE",
+  "summary": "“Live the EV Revolution”",
+  "description": "This workshop delivers an in-depth, hands-on learning experience on electric vehicle (EV) driveline and battery system simulation, replicating how real EVs are designed, tested, and validated in automotive laboratories.\nParticipants will interact with an advanced EV Drive Line Simulator that models the complete energy and control flow from battery output to motor torque under diverse operating scenarios.\nThe program demonstrates vehicle behavior across Indian Drive Cycles, varying road conditions, wind resistance, inclines, and auxiliary electrical loads, enabling a clear understanding of real-world efficiency and performance trade-offs.\nA major focus is placed on battery performance and durability, covering regenerative energy flow, thermal behavior under environmental conditions, life-cycle-based State of Health (SoH) estimation, and comparative evaluation of multiple charging strategies including fast charging and variable C-rate operation.\nIndustry-standard tools such as MATLAB/Simulink and LabVIEW are used for system modeling, real-time monitoring, data acquisition, and result visualization, giving participants exposure to professional EV development workflows.\nThis workshop is ideal for students and researchers seeking practical insight into modern EV testing, control, and energy optimization techniques.",
+  "rules": [
+   "Participants must strictly follow laboratory safety and electrical handling protocols",
+   "Certificates will be issued only to participants who complete the entire workshop"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Participants must bring a laptop with MATLAB/Simulink installed (Student or trial version is sufficient)",
+   "Open to all interested engineering students"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 61
+ },
+ {
+  "slug": "silicon-forge",
+  "kind": "workshop",
+  "title": "Silicon Forge",
+  "tagline": "The Blackboard FPGA Bootcamp",
+  "club": "EEE",
+  "summary": "\"Stop writing code that runs on a processor. Start building the processor.\"",
+  "description": "\"In the era of AI and 5G, standard software isn't enough—the world runs on custom hardware.\nJoin us for Silicon Forge, an intensive hands-on workshop where you will step into the role of a Chip Architect.\nUsing the industry-standard Real Digital Blackboard (Xilinx Zynq-7000 SoC), you will move beyond standard coding to manipulate digital logic at the speed of light.\nFrom synthesizing basic gates to designing real-time counters and logic controllers, this workshop bridges the gap between academic theory and the skills demanded by Tier-1 semiconductor giants.\nNo prior Verilog experience is required—just a logic-ready mind.\"",
+  "rules": [
+   "Tools Real Digital Blackboard (Zynq-7000) & Xilinx Vivado.",
+   "Safety Protocol These are industrial-grade development boards.",
+   "ESD (Electrostatic Discharge) safety measures must be followed when handling the hardware.",
+   "Certification: \"Certificate of Hardware Proficiency\" awarded to all completions.",
+   "Merit certificates for the 'Silicon Challenge' winners."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Knowledge Basic understanding of Digital Electronics (Logic Gates, Binary Arithmetic).",
+   "No prior Verilog/VHDL experience is required (we will teach you the syntax).",
+   "Hardware Participants must bring one Windows Laptop per team.",
+   "Software (Critical) Xilinx Vivado (WebPACK Edition) must be pre-installed and licensed before arrival."
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 40,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 62
+ },
+ {
+  "slug": "autogen",
+  "kind": "workshop",
+  "title": "AutoGen",
+  "tagline": "Robotics and Autonomous Systems",
+  "club": "Mechanical",
+  "summary": "\"Design, build, automate-unleash the engineer in you\"",
+  "description": "Step into the future where machines think, move, and decide.\nOur Robotics & Autonomous Systems Workshop is a hands-on journey into intelligent robots, self-driving systems, and smart automation that's shaping tomorrow's world.\nLearn, build, and control the technology that will power the next generation of industry.",
+  "rules": [
+   "All robotic kits and required resources will be provided",
+   "Follow laboratory safety rules at all times",
+   "Attendance is mandatory for both sessions",
+   "Team coordination and active participation are encouraged"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic understanding of mathematics and physics",
+   "Interest in robotics, automation, or AI systems",
+   "No prior experience in robotics required"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 45,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 63
+ },
+ {
+  "slug": "hydrogen2power",
+  "kind": "workshop",
+  "title": "Hydrogen2Power",
+  "tagline": "Hidden Engineering of Hydrogen Energy & Fuel Cells",
+  "club": "Mechanical",
+  "summary": "Learn how hydrogen and air come together to make clean electricity.",
+  "description": "Explore how hydrogen and air work together inside a fuel cell to produce power, with water as the only by-product.\nLearn why fuel cells are gaining global attention for use in electric vehicles, power systems, and sustainable technologies.\nNo prior knowledge of energy systems is required just curiosity and an interest in clean technology.\nIf you're curious about clean energy and want to understand the technology shaping tomorrow's world, Hydrogen2Power is the perfect place to start .",
+  "rules": [
+   "Certificate will be awarded only to participants with full attendance.",
+   "The forenoon session covers core theory, while the afternoon focuses on hands-on practical implementation.",
+   "Active participation is expected throughout the workshop."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "NIL"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 30,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 64
+ },
+ {
+  "slug": "cad-2-component",
+  "kind": "workshop",
+  "title": "CAD 2 Component",
+  "tagline": "Introduction to 3D Printing",
+  "club": "Mechanical",
+  "summary": "An interactive workshop on additive manufacturing fundamentals and hands-on 3D printing experience.",
+  "description": "Ever wondered how a digital design becomes a real object?\nThe Additive Manufacturing & 3D Printing Technologies Workshop takes you inside the world of layer-by-layer manufacturing.\nLearn how modern industries build complex parts faster, lighter, and smarter using 3D printing.\nFrom core concepts and process types to live printer demonstrations and defect analysis, this workshop offers a perfect blend of knowledge and hands-on exposure for students eager to explore next-generation manufacturing technologies.",
+  "rules": [
+   "Certificate eligibility requires full attendance in both forenoon and afternoon sessions.",
+   "The forenoon session will emphasize core theoretical concepts.",
+   "The afternoon session will be dedicated to hands-on coding and practical implementation.",
+   "Active participation is expected throughout the workshop."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "NIL"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 40,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 65
+ },
+ {
+  "slug": "genai-systems",
+  "kind": "workshop",
+  "title": "GenAI Systems",
+  "tagline": "Diffusion Models for Image Generation",
+  "club": "CSE and AI & DS",
+  "summary": "Exploring the workflow behind diffusion-driven image synthesis",
+  "description": "This workshop focuses on diffusion-based generative models, a class of advanced artificial intelligence techniques widely used in modern image synthesis and creative computing systems.\nThe session will examine the computational workflow behind diffusion models, including noise injection, iterative refinement, and conditional generation.\nParticipants will engage with practical demonstrations that highlight how these models transform textual and visual inputs into structured visual outputs.\nThe workshop integrates concepts from computer science, algorithmic design, and artificial intelligence, emphasizing the role of generative models in contemporary digital content creation and intelligent systems.",
+  "rules": [],
+  "rounds": [],
+  "prerequisites": [
+   "NIL"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 60,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 66
+ },
+ {
+  "slug": "autonomous-navigation-with-ros",
+  "kind": "workshop",
+  "title": "Autonomous Navigation with ROS",
+  "tagline": "",
+  "club": "PSG Team Aurora",
+  "summary": "A simulation-driven workshop introducing the principles, architecture, and real-world behavior of autonomous navigation systems in mobile robots.",
+  "description": "This workshop provides a structured, simulation-based introduction to autonomous navigation in mobile robots, focusing on how robots perceive their environment, make decisions, and navigate safely without human control.\nThe program emphasizes conceptual understanding over hardware complexity, making it suitable for beginners and large audiences.\nParticipants will explore the complete navigation pipeline—including sensing, mapping, localization, path planning, and obstacle avoidance—through guided simulations and visual demonstrations.\nIndustry-standard practices are explained in a clear and practical manner, helping participants understand how real autonomous systems operate in robotics and self-driving applications.\nBy the end of the workshop, participants will gain a strong foundational understanding of autonomous navigation systems, preparing them for advanced hands-on robotics projects, research, and industry-oriented learning in the future.",
+  "rules": [
+   "* Participants are expected to attend all sessions of the workshop",
+   "* Basic familiarity with computers and operating systems is recommended",
+   "* No personal hardware (robots) is required; the workshop is simulation-based",
+   "* Participants should actively observe and engage during simulation demonstrations",
+   "* Installation of software on personal laptops is optional and not mandatory",
+   "* Maintaining discipline and professional conduct throughout the workshop is expected",
+   "* Certificates will be issued only to participants who attend the full duration of the workshop"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "**Prerequisites:**",
+   "* Basic computer usage skills",
+   "* Fundamental logical thinking ability",
+   "* Basic understanding of programming concepts (preferred, not mandatory)",
+   "* Interest in robotics, AI, or autonomous systems",
+   "* No prior experience with robots or hardware required",
+   "* Linux basics is beneficial but not mandatory"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 60,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 67
+ },
+ {
+  "slug": "built-beyond-cad",
+  "kind": "workshop",
+  "title": "Built Beyond CAD",
+  "tagline": "Velocita Racing",
+  "club": "E-Baja and Formula Bharat",
+  "summary": "A Hands on technical workshop by Velocita Racing, providing practical understanding of off-road and formula style vehicles built in house.",
+  "description": "Built Beyond CAD is a hands-on technical workshop conducted by members of the college’s\neBAJA and Formula Bharat teams.\nThe workshop is designed to introduce students to\nnational-level student motorsport competitions and provide a practical understanding of how\noff-road and formula-style vehicles are designed, built, and tested.\nThe session will begin with a briefing on eBAJA and Formula Bharat - their objectives,\ncompetition formats, judging criteria, and the skills required to participate.\nThis will be\nfollowed by an introduction to Velocita Racing, highlighting its journey, structure, workflow,\nand achievements.\nA major component of the workshop will focus on the technical breakdown of vehicle\nsubsystems, including chassis, suspension, steering, powertrain, braking system, electronics,\nand safety.\nSeniors will explain design choices, real challenges faced during manufacturing\nand testing, and how theoretical concepts from the classroom are applied to real vehicles.\nThe workshop will conclude with an interactive demonstration by the drivers from both the\nteams and supervised driving experience of the eBAJA buggy, giving juniors a rare\nopportunity to observe vehicle dynamics firsthand and understand how design decisions\ntranslate into on-field performance.",
+  "rules": [],
+  "rounds": [],
+  "prerequisites": [
+   "NIL"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 150,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 68
+ },
+ {
+  "slug": "let-s-build-a-drone",
+  "kind": "workshop",
+  "title": "Let's Build a Drone",
+  "tagline": "",
+  "club": "Vayuputra",
+  "summary": "Hands-on learning with real drone components and live flight.",
+  "description": "Let's Build a Drone delivers an exciting gateway into the world of UAVs through true hands-on exploration.\nParticipants dive into real drone hardware, powerful flight controllers, and wireless telemetry systems to understand how a flying machine is built and controlled.\nFrom discovering how motors, sensors, GPS, and controllers work together to monitoring live flight data and controlling the drone by yourself, this workshop turns curiosity into action.\nYou won't just watch a drone fly you will connect it, configure it, and command it.\nWhether you're passionate about technology, robotics, or innovation, this workshop gives you the chance to experience the thrill of building and flying a real drone in a practical, engaging, and unforgettable way.",
+  "rules": [
+   "No prior experience is required; a basic interest in drones is sufficient.",
+   "All required drone components and tools will be provided during the session.",
+   "Participants must strictly follow the safety guidelines and the instructor’s instructions.",
+   "Active participation is expected throughout the workshop."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Nil"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 40,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 69
+ },
+ {
+  "slug": "engineering-motion-on-four-legs",
+  "kind": "workshop",
+  "title": "Engineering Motion on Four Legs",
+  "tagline": "",
+  "club": "Quadrox",
+  "summary": "Design, build, and make a robot walk.",
+  "description": "Step into real-world robotics by building and controlling a quadruped robot from the ground up.\nCombine mechanical design, motors, power electronics, and embedded systems with intelligent software control.\nExperience ROS-based development, Gazebo simulation, and CAD-driven design workflows used in industry.Learn how modern robots are engineered, tested, and brought to life.",
+  "rules": [
+   "Participants must bring a laptop with a charger.",
+   "Required software/tools will be communicated before the workshop.",
+   "Teamwork and collaboration are encouraged.",
+   "Certificates will be issued only to the participants who participate for the entire session."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "No prior knowledge required - Suitable for beginners",
+   "Laptop recommended"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 300,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 70
+ },
+ {
+  "slug": "computational-fluid-dynamics-cfd-workshop",
+  "kind": "workshop",
+  "title": "Computational Fluid Dynamics (CFD) Workshop",
+  "tagline": "",
+  "club": "Mechanical",
+  "summary": "Hands-on workshop introducing the fundamentals and practical applications of Computational Fluid Dynamics using industry-relevant tools.",
+  "description": "Participants will gain hands-on experience with industry-relevant CFD software, learning geometry creation,meshing techniques, boundary condition application, solver setup, and post-processing of results.\nBy working on real-world simulation problems, attendees will develop the confidence to independently perform basic CFD analyses, preparing them for academic projects, internships, and industry applications.",
+  "rules": [
+   "Laptops are optional (systems will be provided in the lab).",
+   "Active participation is encouraged during hands-on sessions.",
+   "Follow lab rules and safety instructions."
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "Basic knowledge of fluid mechanics",
+   "Fundamental understanding of mathematics and physics",
+   "No prior experience in CFD software required"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 50,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 71
+ },
+ {
+  "slug": "building-an-ai-product-from-scratch",
+  "kind": "workshop",
+  "title": "Building an AI Product from Scratch",
+  "tagline": "",
+  "club": "Google Developer Group",
+  "summary": "Build a Production-Ready AI Website Using Google Technology  From Zero Knowledge to a Real AI Product — No Coding Required",
+  "description": "Artificial Intelligence is no longer just for experts.\nThis beginner-friendly workshop helps freshers and non-coders build a real AI-powered website using Google's Generative AI from scratch and get certified from google..\nWhat you'll learn\n1.How modern AI systems work in real-world websites\n2.Designing AI behavior using prompts and structured inputs\n3.Building intelligent workflows without coding or ML theory\n4.Connecting Generative AI to a simple web interface\n5.Creating real-time AI responses for user interactions\nWhy you should attend\n1.No prior coding or AI knowledge required\n2.Hands-on, interactive learning approach\n3.Build a working AI project you can showcase\n4.Understand how AI products used today are actually built\n5.By the end of the workshop, participants will leave with a functional AI-powered website and the confidence to explore AI-based projects further.",
+  "rules": [
+   "BRING YOUR LAPTOP",
+   "KINDLY BE ON TIME"
+  ],
+  "rounds": [],
+  "prerequisites": [
+   "LAPTOP, NO PRIOR CODING KNOWLEDGE REQUIRED"
+  ],
+  "bring": [],
+  "teamMin": 1,
+  "teamMax": 1,
+  "capacity": 150,
+  "stages": [
+   {
+    "name": "Entry",
+    "fee": 259,
+    "feeUnit": "person"
+   }
+  ],
+  "prizes": [],
+  "order": 72
+ }
+]

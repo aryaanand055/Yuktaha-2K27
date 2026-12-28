@@ -1,0 +1,138 @@
+import mongoose from 'mongoose';
+import { config } from './config.js';
+
+const { Schema } = mongoose;
+
+const counterSchema = new Schema({ _id: String, seq: { type: Number, default: 0 } });
+export const Counter = mongoose.model('Counter', counterSchema);
+
+const userSchema = new Schema(
+  {
+    yuktahaId: { type: String, required: true, unique: true },
+    name: { type: String, required: true },
+    email: { type: String, required: true, unique: true },
+    phone: { type: String, required: true },
+    college: { type: String, required: true },
+    department: String,
+    year: String,
+    passwordHash: { type: String, required: true, select: false },
+    emailVerified: { type: Boolean, default: false },
+    // Raised to sign the user out everywhere.
+    tokenVersion: { type: Number, default: 0 },
+    role: { type: String, enum: ['user', 'coordinator', 'admin'], default: 'user' },
+    // Slugs of the events a coordinator looks after.
+    events: [String],
+  },
+  { timestamps: true },
+);
+// An unverified sign-up must not be able to block someone else's number.
+userSchema.index({ phone: 1 }, { unique: true, partialFilterExpression: { emailVerified: true } });
+export const User = mongoose.model('User', userSchema);
+
+const eventSchema = new Schema(
+  {
+    slug: { type: String, required: true, unique: true },
+    kind: { type: String, enum: ['flagship', 'technical', 'non-technical', 'workshop'], required: true },
+    title: { type: String, required: true },
+    tagline: String,
+    club: String,
+    summary: String,
+    description: String,
+    rules: [String],
+    rounds: [{ _id: false, title: String, points: [String] }],
+    prerequisites: [String],
+    bring: [String],
+    prizes: [{ _id: false, place: String, amount: Number }],
+    status: { type: String, enum: ['announced', 'open', 'closed'], default: 'announced' },
+    date: String,
+    time: String,
+    venue: String,
+    contacts: [{ _id: false, name: String, phone: String }],
+    teamMin: { type: Number, default: 1 },
+    teamMax: { type: Number, default: 1 },
+    // Seats are counted in people, not teams.
+    capacity: { type: Number, required: true },
+    seatsTaken: { type: Number, default: 0 },
+    seatsChangedAt: { type: Date, default: Date.now },
+    // One entry per paid (or free) round. Teams move to the next stage when staff qualify them.
+    stages: [
+      {
+        _id: false,
+        name: String,
+        fee: { type: Number, default: 0 },
+        feeUnit: { type: String, enum: ['team', 'person'], default: 'team' },
+        paymentId: { type: Number, default: null },
+      },
+    ],
+    order: { type: Number, default: 0 },
+  },
+  { timestamps: true },
+);
+eventSchema.index({ order: 1 });
+export const Event = mongoose.model('Event', eventSchema);
+
+const registrationSchema = new Schema(
+  {
+    event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
+    leader: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    teamName: String,
+    // The leader is always members[0].
+    members: [
+      {
+        _id: false,
+        name: String,
+        email: String,
+        phone: String,
+        college: String,
+        checkedInAt: Date,
+        checkedInBy: String,
+      },
+    ],
+    stage: { type: Number, default: 0 },
+    status: { type: String, enum: ['pending', 'confirmed', 'cancelled', 'expired'], required: true },
+    // True while the team occupies seats. Backs the one-entry-per-person index.
+    active: { type: Boolean, default: true },
+    holdUntil: Date,
+    confirmedAt: Date,
+  },
+  { timestamps: true },
+);
+// One person, one active entry per event, enforced by the database so that
+// two requests landing on different servers cannot both succeed.
+registrationSchema.index(
+  { event: 1, 'members.email': 1 },
+  { unique: true, partialFilterExpression: { active: true } },
+);
+registrationSchema.index({ 'members.email': 1 });
+registrationSchema.index({ status: 1, holdUntil: 1 });
+export const Registration = mongoose.model('Registration', registrationSchema);
+
+const paymentSchema = new Schema(
+  {
+    registration: { type: Schema.Types.ObjectId, ref: 'Registration', required: true },
+    event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
+    stage: { type: Number, required: true },
+    amount: { type: Number, required: true },
+    method: { type: String, enum: ['ems', 'offline'], required: true },
+    // Set for portal payments: `${phone}:${paymentId}`, so one payment confirms one team.
+    emsKey: String,
+    note: String,
+    recordedBy: String,
+  },
+  { timestamps: true },
+);
+paymentSchema.index({ emsKey: 1 }, { unique: true, partialFilterExpression: { emsKey: { $type: 'string' } } });
+paymentSchema.index({ registration: 1, stage: 1 }, { unique: true });
+export const Payment = mongoose.model('Payment', paymentSchema);
+
+export async function connectDb() {
+  await mongoose.connect(config.mongoUrl, { maxPoolSize: 20, autoIndex: false });
+  // Registration safety depends on these indexes, so finish building them before serving.
+  await Promise.all([User, Event, Registration, Payment].map((m) => m.createIndexes()));
+}
+
+export async function nextSeq(name) {
+  const c = await Counter.findByIdAndUpdate(name, { $inc: { seq: 1 } }, { returnDocument: 'after', upsert: true });
+  return c.seq;
+}
+export { mongoose };

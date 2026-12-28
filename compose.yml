@@ -1,0 +1,74 @@
+name: yuktaha
+
+x-api: &api
+  build: ./api
+  image: yuktaha-api
+  restart: unless-stopped
+  init: true
+  environment: &env
+    MONGO_URL: ${MONGO_URL:-mongodb://mongo:27017/yuktaha2k27}
+    REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+    JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    SITE_URL: ${SITE_URL:?Set SITE_URL in .env}
+    SMTP_URL: ${SMTP_URL:-}
+    MAIL_FROM: ${MAIL_FROM:-}
+    EMS_EVENT_ID: ${EMS_EVENT_ID:-}
+    SEAT_HOLD_HOURS: ${SEAT_HOLD_HOURS:-48}
+  depends_on:
+    mongo: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  logging: &logging { driver: json-file, options: { max-size: 20m, max-file: "5" } }
+
+services:
+  web:
+    build: ./web
+    image: yuktaha-web
+    restart: unless-stopped
+    # Set WEB_PORT=127.0.0.1:8080 when another server on this machine handles HTTPS.
+    ports: ["${WEB_PORT:-8080}:80"]
+    depends_on:
+      api: { condition: service_healthy }
+    logging: *logging
+
+  api:
+    <<: *api
+    deploy: { replicas: "${API_REPLICAS:-3}" }
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/readyz"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      start_interval: 1s
+
+  worker:
+    <<: *api
+    command: ["node", "src/worker.js"]
+
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes: ["mongo:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand('ping').ok"]
+      interval: 10s
+      start_period: 20s
+      start_interval: 1s
+    logging: *logging
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # The mail queue lives here, so keep it on disk and never evict it.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      start_period: 10s
+      start_interval: 1s
+    logging: *logging
+
+volumes:
+  mongo:
+  redis:

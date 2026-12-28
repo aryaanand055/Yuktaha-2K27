@@ -1,0 +1,28 @@
+{
+  "name": "yuktaha-api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "worker": "node src/worker.js",
+    "dev": "node --watch --env-file-if-exists=../.env src/server.js",
+    "dev:worker": "node --watch --env-file-if-exists=../.env src/worker.js",
+    "seed": "node --env-file-if-exists=../.env scripts/seed.js",
+    "make-admin": "node --env-file-if-exists=../.env scripts/make-admin.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "bullmq": "^6.9.3",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "ioredis": "^6.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.7",
+    "nodemailer": "^11.4.1",
+    "zod": "^4.6.7"
+  }
+}

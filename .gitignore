@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+.vscode/
+.idea/
+# Participant data never belongs in the repository.
+backup*/
+dump/
+*.csv
+*.xlsx

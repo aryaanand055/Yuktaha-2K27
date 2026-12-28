@@ -14,7 +14,7 @@ COPY --from=build /app/dist/assets/*.css assets/
 USER node
 CMD ["node", "server.js"]
 
-FROM nginx:1.29-alpine AS web
+FROM nginx:1.31-alpine AS web
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY templates /etc/nginx/templates
 ENV TRUSTED_PROXY=127.0.0.1

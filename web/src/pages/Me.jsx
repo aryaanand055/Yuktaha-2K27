@@ -2,13 +2,14 @@ import QRCode from 'qrcode';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { api, post, rupees } from '../api.js';
+import { clashes } from '../clash.js';
 import { useAction, useLoad, useSession, useTitle } from '../hooks.jsx';
 import { Team } from '../Team.jsx';
 import { Loading, Problem } from '../ui.jsx';
 
 const when = (iso) => new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-function Invitation({ reg, reload }) {
+function Invitation({ reg, all, reload }) {
   const { busy, error, run } = useAction();
   const answer = (path) => run(async () => {
     await post(`/me/registrations/${reg.id}/${path}`);
@@ -17,6 +18,7 @@ function Invitation({ reg, reload }) {
   return (
     <li className="entry invitation">
       <h3>{reg.leaderName} added you to {reg.teamName ? `“${reg.teamName}”` : 'their team'} for {reg.event.title}</h3>
+      <Clash reg={reg} all={all} />
       <p>Approve to keep your place. You cannot enter the event without approving, and you can be on only one team for it.</p>
       <div className="actions">
         <button className="button" disabled={busy} onClick={() => answer('approve')}>Approve</button>
@@ -28,16 +30,24 @@ function Invitation({ reg, reload }) {
   );
 }
 
-function Entry({ reg, payUrl, phone, reload }) {
+const Clash = ({ reg, all }) => {
+  const names = clashes(reg.event, all.filter((r) => r.active && r.id !== reg.id).map((r) => r.event)).map((e) => e.title);
+  return names.length > 0 && <p className="note">This is at the same time as {names.join(' and ')}.</p>;
+};
+
+function Entry({ reg, all, payUrl, phone, reload }) {
   const { busy, error, run } = useAction();
   const [result, setResult] = useState(null);
   const paying = useRef(false);
+  const { title } = reg.event;
   const unpaid = reg.status === 'pending' || reg.status === 'expired';
   const check = useCallback(() => run(async () => {
-    const { paid } = await post(`/me/registrations/${reg.id}/check-payment`);
+    const { paid, processing, paidFor } = await post(`/me/registrations/${reg.id}/check-payment`);
     if (paid) await reload();
+    else if (processing) setResult('The portal is still processing your payment. Do not pay again. We keep checking and will email you.');
+    else if (paidFor) setResult(`The portal shows a payment from ${phone} for ${paidFor}, not for ${title}. Do not pay again. The organisers can see this and will settle it.`);
     else setResult(`No payment from ${phone} has reached us yet. If you have just paid, you can close this page: we keep checking and will email you.`);
-  }), [run, reg.id, reload, phone]);
+  }), [run, reg.id, reload, phone, title]);
   const goToPay = () => {
     paying.current = true;
     post(`/me/registrations/${reg.id}/paying`).catch(() => {}); // only makes the checks more frequent
@@ -68,6 +78,7 @@ function Entry({ reg, payUrl, phone, reload }) {
       </div>
       <p>{[reg.teamName, reg.stage, !reg.isLeader && reg.members.map((m) => m.name).join(', ')].filter(Boolean).join('. ')}</p>
       <p className="muted">{[reg.event.date, reg.event.time, reg.event.venue].filter(Boolean).join(', ') || 'Time and venue to be announced'}</p>
+      {reg.active && <Clash reg={reg} all={all} />}
       {reg.isLeader && (reg.members.length > 1 || reg.emptyPlaces > 0 || reg.canGrow) && <Team reg={reg} reload={reload} />}
       {unpaid && !reg.isLeader && <p>Your team leader needs to pay for this entry.</p>}
       {unpaid && reg.isLeader && (
@@ -124,7 +135,7 @@ export default function Me() {
         <h2>Your events</h2>
         {state?.registered && <p className="note" role="status">You are registered for {state.registered}.</p>}
         {data.registrations.length ? (
-          <ul className="entries">{sorted.map((r) => (r.invited ? <Invitation key={r.id} reg={r} reload={reload} /> : <Entry key={r.id} reg={r} payUrl={data.payUrl} phone={user.phone} reload={reload} />))}</ul>
+          <ul className="entries">{sorted.map((r) => (r.invited ? <Invitation key={r.id} reg={r} all={sorted} reload={reload} /> : <Entry key={r.id} reg={r} all={sorted} payUrl={data.payUrl} phone={user.phone} reload={reload} />))}</ul>
         ) : <p>You have not registered for anything yet. <Link to="/events">Choose an event</Link></p>}
         <p><button className="link" onClick={logout}>Log out</button></p>
       </section>

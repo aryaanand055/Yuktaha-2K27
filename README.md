@@ -60,7 +60,8 @@ docker compose start api worker
 1. Set the dates and remove the line-up note in `web/src/season.js`. Fill in `starts` and `ends` too: they let Google show Yuktaha as an event.
 2. Check the events. `api/seed/events.json` is last season's line-up. The seed script only adds events that are missing, so edit the file before the first run.
 3. Set `EMS_EVENT_ID` to this season's event on the PSG payment portal.
-4. As an admin, open **Staff**, choose an event, enter its payment portal ID for each paid round, then set registration to open. An event with a missing ID cannot be opened.
+4. As an admin, open **Admin, Portal IDs**, paste the portal's event list and match each paid round to its ID. Then open each event under **Events and staff**, set its times and contacts, and open registration. An event with a missing ID cannot be opened, two events cannot share an ID, and an ID cannot change once money has come in under it.
+5. Open **Admin, Checks** and press **Send me every email as a test**. Everything on that page should say Yes.
 5. Add coordinators under **Staff**. Each sees only their own events.
 
 ## How registration works
@@ -86,6 +87,26 @@ A team is marked as paid only when the PSG portal itself says so, or when an adm
 - **No duplicates:** the database allows one payment per team and round, one team per portal payment, and one use of each receipt number typed by an admin.
 - **Amounts:** the portal's check does not say how much was paid. Its Excel report does, so import that under **Admin, Payments** now and then. It finds teams that paid too little, paid twice, or paid without registering.
 - Anything the site cannot settle appears under **Admin, Problems** until an admin closes it with a note.
+- **Paid for the wrong event, or without registering:** listed under Problems. An admin can use the payment for the team that is waiting, register the person where they paid, or email them to finish registering.
+
+## What replaced last season's scripts
+
+| Last season's script | Now |
+|---|---|
+| Marking people paid from transactions, re-checking everyone with the portal | Automatic, every 15 minutes |
+| Mismatch, duplicate, team size and seat count scripts | **Admin, Checks** |
+| Fixing payments made for the wrong event, adding missing participants | **Admin, Problems** |
+| Comparing the portal's Excel report, revenue totals, paid lists | **Admin, Payments** and **Overview** |
+| Matching events to portal payment IDs | **Admin, Portal IDs** |
+| College-wise paid counts | **Admin, Colleges**, which can merge different spellings |
+| Looking up what one person has paid for | **Admin, People** |
+| Marking qualified hackathon teams from a list | The event's page, **Qualify a list of teams** |
+| Creating coordinator logins | **Events and staff**. Everyone uses their own account and password |
+| Turning typed times into real ones | Event settings use a date and time box. People are warned when two events clash |
+| Testing each email | **Admin, Checks** |
+| Backups and broken ID counters | Backups every 15 minutes. IDs come from one counter that cannot go backwards |
+
+Scripts that reset every role or every payment were left out on purpose. A new season starts with an empty database.
 
 ## Speed and search engines
 

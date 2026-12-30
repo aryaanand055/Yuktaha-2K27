@@ -1,9 +1,10 @@
 import { askPortal, emsReady } from './ems.js';
-import { Event, Hook, Issue, Payment, Receipt, Registration, User } from './db.js';
+import { Event, Hook, Issue, Payment, PortalEntry, Receipt, Registration, User } from './db.js';
 import { HttpError } from './http.js';
+import { squash } from './portalEntries.js';
 import { getQueue, notify } from './queue.js';
 import { redis } from './redis.js';
-import { amountDue, changeSeats, DUPLICATE, release } from './registrations.js';
+import { alreadyRegistered, amountDue, changeSeats, DUPLICATE, release } from './registrations.js';
 
 // A payment counts only when the portal itself says so, or an admin records it by hand.
 // Everything else (the webhook, a returning visitor, the timers) only decides WHEN to ask the portal.
@@ -11,6 +12,7 @@ import { amountDue, changeSeats, DUPLICATE, release } from './registrations.js';
 const BY_REPORT = 'the latest report';
 const DAY = 24 * 3600_000;
 const portalKey = (phone, paymentId) => `${phone}:${paymentId}`;
+const unplacedKey = (phone, paymentId) => `unplaced:${portalKey(phone, paymentId)}`;
 
 // Lists a problem for the admins. The same key is listed once, and reappears only if someone deletes it.
 export const raiseIssue = (key, { event, reg, ...data }) =>
@@ -48,6 +50,9 @@ export async function confirmPayment(reg, event, payment) {
     if (!result) return Registration.findById(reg._id);
     await changeSeats(event._id, result.size);
   }
+  if (payment.emsKey) {
+    await Issue.updateOne({ _id: `unplaced:${payment.emsKey}`, open: true }, { $set: { open: false, resolvedAt: new Date(), resolvedBy: 'the site', note: `Confirmed ${reg.teamName || reg.members[0].name} in ${event.title}` } });
+  }
   await notify('confirmed', result.members[0].email, { name: result.members[0].name, event: event.title });
   return result;
 }
@@ -71,7 +76,9 @@ export async function checkPayment(reg, event, ask = askPortal) {
     console.error('payment portal:', err.message);
     throw new HttpError(503, 'portal-down', 'The payment portal is not answering. If you have paid, your place is safe. Check again later.');
   }
-  if (!portal.paid.has(paymentId)) return { reg, paid: false };
+  if (!portal.paid.has(paymentId)) {
+    return { reg, paid: false, processing: portal.processing.has(paymentId), paidFor: await findUnplaced(leader.phone, portal, reg, event) };
+  }
   const label = `${event.title}, ${reg.teamName || leader.name}`;
   let confirmed;
   try {
@@ -86,6 +93,77 @@ export async function checkPayment(reg, event, ask = askPortal) {
     await raiseIssue(`payer:${reg._id}:${reg.stage}`, { kind: 'payer', event, reg, phone: leader.phone, message: `${label}: paid on the portal by ${portal.name || 'someone'} (${portal.email}), but the team leader is ${leader.name} (${leader.email}). Check that nobody is using another person's payment.` });
   }
   return { reg: confirmed, paid: true };
+}
+
+// People sometimes pay for the wrong entry on the portal. Lists payments that no team has used, and returns the first one's name.
+async function findUnplaced(phone, portal, reg, event) {
+  let first;
+  for (const paymentId of portal.paid) {
+    if (await Payment.exists({ emsKey: portalKey(phone, paymentId) })) continue;
+    const other = await Event.findOne({ 'stages.paymentId': paymentId }).lean();
+    // Their own entry in that event will claim it.
+    if (other && (await Registration.exists({ event: other._id, 'members.0.phone': phone, status: { $in: ['pending', 'expired', 'confirmed'] } }))) continue;
+    const name = other?.title ?? (await PortalEntry.findById(paymentId))?.name ?? `entry ${paymentId}`;
+    first ??= name;
+    const stage = other?.stages.find((s) => s.paymentId === paymentId);
+    await raiseIssue(unplacedKey(phone, paymentId), {
+      kind: 'wrong-event', event: other ?? undefined, reg, phone, paymentId, email: portal.email, amount: stage?.feeUnit === 'team' ? stage.fee : undefined,
+      message: `${reg.members[0].name} (${phone}) paid on the portal for ${name}, but registered for ${event.title}. ${other ? '' : 'No event here uses that portal ID.'}`.trim(),
+    });
+  }
+  return first;
+}
+
+// Gives a payment without a team its place: either a team already waiting in another event, or a new entry in the event they paid for.
+export async function placePayment(issue, registration) {
+  const { phone, paymentId } = issue;
+  const emsKey = portalKey(phone, paymentId);
+  let portal;
+  try {
+    portal = await askPortal(phone);
+  } catch {
+    throw new HttpError(503, 'portal-down', 'The payment portal is not answering. Try again later.');
+  }
+  if (!portal.paid.has(paymentId)) throw new HttpError(409, 'not-paid', 'The portal does not show this payment as paid any more.');
+  if (await Payment.exists({ emsKey })) throw new HttpError(409, 'payment-used', 'A team has already used this payment.');
+  const source = await Event.findOne({ 'stages.paymentId': paymentId });
+
+  if (registration) {
+    const reg = await Registration.findOne({ _id: registration, 'members.0.phone': phone, status: { $in: ['pending', 'expired'] } }).populate('event');
+    if (!reg) throw new HttpError(409, 'not-pending', 'That team is no longer waiting for a payment.');
+    if (issue.amount == null) throw new HttpError(409, 'amount-unknown', 'Import the portal’s report under Payments first, so that we know how much they paid.');
+    const due = amountDue(reg.event, reg);
+    if (issue.amount < due) throw new HttpError(409, 'short', `They paid ₹${issue.amount}, but this team owes ₹${due}. Refund them and ask them to pay the right entry.`);
+    return confirmPayment(reg, reg.event, { method: 'ems', emsKey, amount: issue.amount, note: `Paid on the portal for ${source?.title ?? `entry ${paymentId}`}` });
+  }
+
+  if (!source) throw new HttpError(409, 'no-event', 'No event here uses that portal ID. Set it under Portal IDs first.');
+  const stage = source.stages[0];
+  if (stage.paymentId !== paymentId) throw new HttpError(409, 'later-round', 'This payment is for a later round, so the team has to qualify first.');
+  const waiting = await Registration.findOne({ event: source._id, 'members.0.phone': phone, status: { $in: ['pending', 'expired'] } }).sort({ createdAt: -1 });
+  if (waiting) return (await checkPayment(waiting, source, async () => portal)).reg;
+  const person = await User.findOne({ phone, emailVerified: true });
+  if (!person) throw new HttpError(409, 'no-account', 'Nobody has an account with this phone number yet. Email them to finish registering.');
+  // Per-person fees show how many places were paid for. Otherwise start with the smallest team, and the leader can add people.
+  const places = stage.feeUnit === 'person' && stage.fee && issue.amount ? Math.floor(issue.amount / stage.fee) : source.teamMin;
+  const size = Math.min(source.teamMax, Math.max(source.teamMin, places));
+  const member = { name: person.name, email: person.email, phone: person.phone, college: person.college, approvedAt: new Date() };
+  let reg;
+  // They have paid, so they get in even when the event is full or closed.
+  await changeSeats(source._id, size);
+  try {
+    reg = await Registration.create({ event: source._id, leader: person._id, teamName: source.teamMax > 1 ? `${person.name}’s team` : undefined, members: [member], size, status: 'pending' });
+  } catch (err) {
+    await changeSeats(source._id, -size);
+    if (err.code === DUPLICATE) throw await alreadyRegistered(source, [member]);
+    throw err;
+  }
+  try {
+    return (await checkPayment(reg, source, async () => portal)).reg;
+  } catch (err) {
+    await release(reg._id, 'cancelled');
+    throw err;
+  }
 }
 
 const askOnce = () => {
@@ -225,22 +303,43 @@ export const watchForPayment = (reg) =>
     })),
   );
 
+// Someone who paid before registering should not have to wait for the next sweep.
+export async function checkIfPrepaid(reg) {
+  const { phone } = reg.members[0];
+  if (!(await Issue.exists({ phone, open: true, paymentId: { $exists: true } })) && !(await Receipt.exists({ phone }))) return;
+  await getQueue().add('check-registration', { id: String(reg._id) }, { removeOnComplete: true, removeOnFail: true }).catch((err) => console.error('could not queue a payment check:', err.message));
+}
+
 export async function checkRegistration(id) {
   const reg = await Registration.findOne({ _id: id, status: { $in: ['pending', 'expired'] } }).populate('event');
   if (reg) await checkPayment(reg, reg.event);
 }
 
-const squash = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// Returns a function that finds the event and round a receipt is for: by the portal's own ID when its
+// event list has been imported, otherwise by the event's name.
+export async function receiptReader() {
+  const [events, entries] = await Promise.all([Event.find().lean(), PortalEntry.find().lean()]);
+  const ids = new Map(entries.map((e) => [squash(e.name), e._id]));
+  const titles = events.map((e) => ({ event: e, key: squash(e.title) })).sort((a, b) => b.key.length - a.key.length);
+  return (text) => {
+    const entry = squash(text);
+    const id = ids.get(entry);
+    const owner = id && events.find((e) => e.stages.some((s) => s.paymentId === id));
+    if (owner) return { event: owner, stages: owner.stages.filter((s) => s.paymentId === id), entry };
+    const event = titles.find((t) => t.key && entry.includes(t.key))?.event;
+    return event && { event, stages: event.stages.filter((s) => s.paymentId), entry };
+  };
+}
 
 // Compares every receipt in the portal's report with the payments recorded here.
 export async function matchReceipts() {
-  const [receipts, events, payments, people] = await Promise.all([
+  const [receipts, events, payments, people, read] = await Promise.all([
     Receipt.find().sort({ paidAt: 1, _id: 1 }).lean(),
     Event.find().lean(),
     Payment.find({ method: 'ems' }).sort({ stage: 1 }).lean(),
     User.find({ emailVerified: true }, { phone: 1 }).lean(),
+    receiptReader(),
   ]);
-  const titles = events.map((e) => ({ event: e, key: squash(e.title) })).sort((a, b) => b.key.length - a.key.length);
   const byKey = new Map(payments.map((p) => [p.emsKey, p]));
   const phones = new Set(people.map((p) => p.phone));
   const used = new Set();
@@ -256,14 +355,12 @@ export async function matchReceipts() {
   for (const r of receipts) {
     const who = `Receipt ${r._id}, ${r.name || r.phone}, ₹${r.amount} for “${r.entry}”`;
     const base = { phone: r.phone };
-    const entry = squash(r.entry);
-    const event = titles.find((t) => t.key && entry.includes(t.key))?.event;
+    const { event, stages, entry } = read(r.entry) ?? {};
     if (!event) {
-      await flag(`receipt-entry:${r._id}`, 'receipt', { ...base, message: `${who}: no event here has this name.` });
+      await flag(`receipt-entry:${r._id}`, 'receipt', { ...base, message: `${who}: no event here has this name. If it is one of ours, link it under Portal IDs.` });
       continue;
     }
     // Rounds have their own payment IDs. Use the round the report names, or the first one still without a receipt.
-    const stages = event.stages.filter((s) => s.paymentId);
     const mine = stages.map((s) => ({ s, p: byKey.get(portalKey(r.phone, s.paymentId)) })).filter((x) => x.p);
     const named = stages.length > 1 ? mine.filter((x) => entry.includes(squash(x.s.name))) : [];
     const free = (named.length ? named : mine).filter((x) => !used.has(String(x.p._id)));
@@ -280,7 +377,11 @@ export async function matchReceipts() {
       const reg = await Registration.findOne({ event: event._id, 'members.0.phone': r.phone }).sort({ createdAt: -1 });
       const why = reg ? `their registration is ${reg.status}. Check the payment from the registration.`
         : phones.has(r.phone) ? 'they have an account but have not registered for this event.' : 'nobody here uses this phone number.';
-      await flag(`receipt-missing:${r._id}`, 'missing', { ...base, event, reg, message: `${who}: ${why}` });
+      const paymentId = stages.length === 1 ? stages[0].paymentId : undefined;
+      const key = paymentId ? unplacedKey(r.phone, paymentId) : `receipt-missing:${r._id}`;
+      await flag(key, 'missing', { ...base, event, reg, paymentId, email: r.email || undefined, amount: r.amount, message: `${who}: ${why}` });
+      // The live check may have listed it first, without knowing the amount.
+      if (paymentId) await Issue.updateOne({ _id: key }, { $set: { amount: r.amount, ...(r.email && { email: r.email }) } });
     }
   }
 

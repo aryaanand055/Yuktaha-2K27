@@ -16,8 +16,9 @@ const view = (reg, event, user) => {
   const mine = reg.members.find((m) => m.email === user.email);
   return {
     id: String(reg._id),
-    event: { slug: event.slug, title: event.title, kind: event.kind, date: event.date, time: event.time, venue: event.venue },
+    event: { slug: event.slug, title: event.title, kind: event.kind, startsAt: event.startsAt, endsAt: event.endsAt, date: event.date, time: event.time, venue: event.venue },
     teamName: reg.teamName,
+    note: reg.note,
     members: reg.members.map((m) => ({ name: m.name, approved: Boolean(m.approvedAt), checkedIn: Boolean(m.checkedInAt), email: isLeader ? m.email : undefined })),
     isLeader,
     invited: reg.active && !mine?.approvedAt,
@@ -60,7 +61,7 @@ me.post('/registrations/:id/check-payment', async (req, res) => {
   if (reg.status === 'cancelled') throw new HttpError(409, 'cancelled', 'This registration was cancelled.');
   const event = await Event.findById(reg.event);
   const result = await checkPayment(reg, event);
-  res.json({ paid: result.paid, registration: view(result.reg, event, req.user) });
+  res.json({ paid: result.paid, processing: result.processing, paidFor: result.paidFor, registration: view(result.reg, event, req.user) });
 });
 
 // The leader is about to pay, so watch the portal closely for the next few minutes.

@@ -20,10 +20,11 @@ function structured(url, site, event) {
     items.push({ '@type': 'BreadcrumbList', itemListElement: [['Events', `${site}/events`], [event.title, url]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) });
   }
   // Search engines refuse an event without a date, so this waits for the season's dates.
-  if (season.starts && (event || url === `${site}/`)) {
+  const starts = event?.startsAt ?? season.starts;
+  if (starts && (event || url === `${site}/`)) {
     items.push({
       '@type': 'Event', name: event ? `${event.title}, ${season.name}` : season.name, description: event?.summary ?? season.about, url,
-      startDate: season.starts, endDate: season.ends ?? season.starts, image: `${site}/share.png`,
+      startDate: starts, endDate: (event?.startsAt ? event.endsAt : season.ends) ?? starts, image: `${site}/share.png`,
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled',
       location: { '@type': 'Place', name: event?.venue ? `${event.venue}, ${season.college}` : season.college, address: college.address }, organizer: college,
       ...(event && { offers: { '@type': 'Offer', price: event.fee, priceCurrency: 'INR', url, availability: `https://schema.org/${event.status === 'open' && event.seatsLeft > 0 ? 'InStock' : event.status === 'announced' ? 'PreOrder' : 'SoldOut'}` } }),

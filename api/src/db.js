@@ -45,6 +45,9 @@ const eventSchema = new Schema(
     bring: [String],
     prizes: [{ _id: false, place: String, amount: Number }],
     status: { type: String, enum: ['announced', 'open', 'closed'], default: 'announced' },
+    startsAt: Date,
+    endsAt: Date,
+    // How startsAt and endsAt read on the site.
     date: String,
     time: String,
     venue: String,
@@ -101,6 +104,8 @@ const registrationSchema = new Schema(
     active: { type: Boolean, default: true },
     holdUntil: Date,
     confirmedAt: Date,
+    // For example the problem statement a team qualified with.
+    note: String,
   },
   { timestamps: true },
 );
@@ -166,7 +171,14 @@ const receiptSchema = new Schema({
   importedBy: String,
   importedAt: { type: Date, default: Date.now },
 });
+receiptSchema.index({ phone: 1 });
 export const Receipt = mongoose.model('Receipt', receiptSchema);
+
+// The portal's own list of what can be paid for. The key is its Participant_ID, which we call paymentId.
+export const PortalEntry = mongoose.model('PortalEntry', new Schema({ _id: Number, name: { type: String, required: true } }));
+
+// Spellings that an admin has merged: the key is a squashed spelling, the name is how reports show it.
+export const College = mongoose.model('College', new Schema({ _id: String, name: { type: String, required: true } }));
 
 // Something about money that a person has to look at. The key stops the same problem being listed twice.
 const issueSchema = new Schema({
@@ -175,6 +187,10 @@ const issueSchema = new Schema({
   event: String,
   registration: Schema.Types.ObjectId,
   phone: String,
+  // Set when a payment has no team yet, so that an admin can give it one.
+  paymentId: Number,
+  amount: Number,
+  email: String,
   message: { type: String, required: true },
   open: { type: Boolean, default: true },
   at: { type: Date, default: Date.now },
@@ -183,6 +199,7 @@ const issueSchema = new Schema({
   note: String,
 });
 issueSchema.index({ open: 1, at: -1 });
+issueSchema.index({ phone: 1 });
 export const Issue = mongoose.model('Issue', issueSchema);
 
 // What staff did, and when. The API only ever adds to this.

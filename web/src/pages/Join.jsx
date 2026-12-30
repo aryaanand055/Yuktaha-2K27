@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { feeText, post, rupees, teamSize } from '../api.js';
+import { clashes } from '../clash.js';
 import { useAction, useLoad, useSession, useTitle } from '../hooks.jsx';
 import { MemberFields } from '../MemberFields.jsx';
 import { Field, Loading, Problem } from '../ui.jsx';
@@ -12,6 +13,7 @@ export default function Join() {
   const { user } = useSession();
   const navigate = useNavigate();
   const { data, error: loadError, reload } = useLoad(`/events/${encodeURIComponent(slug)}`);
+  const mine = useLoad('/me').data?.registrations ?? [];
   const { busy, error, run } = useAction();
   const [teamName, setTeamName] = useState('');
   const [others, setOthers] = useState(null);
@@ -22,6 +24,7 @@ export default function Join() {
 
   const members = others ?? Array.from({ length: e.teamMin - 1 }, () => blank(user.college));
   const edit = (key, next) => setOthers(members.map((m) => (m.key === key ? next : m)));
+  const clash = clashes(e, mine.filter((r) => r.active).map((r) => r.event));
   const people = members.length + 1;
   const fee = e.fee * (e.feeUnit === 'person' ? people : 1);
 
@@ -40,6 +43,7 @@ export default function Join() {
     <form className="wrap form-page wide-form" onSubmit={submit}>
       <h1>Register for {e.title}</h1>
       <p className="muted">{teamSize(e)}. {feeText(e)}. <Link to={`/events/${e.slug}`}>Read the event details</Link></p>
+      {clash.length > 0 && <p className="note">This is at the same time as {clash.map((c) => c.title).join(' and ')}, which you have already entered.</p>}
       {e.teamMax > 1 && <Field label="Team name" name="teamName" required maxLength="60" value={teamName} onChange={(ev) => setTeamName(ev.target.value)} error={error} />}
       <fieldset>
         <legend>{e.teamMax > 1 ? 'You, the team leader' : 'You'}</legend>

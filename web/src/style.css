@@ -161,7 +161,7 @@ details summary { padding: 0.9rem 0; font-size: 1.15rem; font-weight: 700; curso
 .field { display: grid; gap: 0.3rem; align-content: start; min-width: 0; font-weight: 600; }
 .field small { font-size: 0.92rem; font-weight: 400; color: var(--muted); }
 .field small.bad { color: var(--red); font-weight: 600; }
-input, select { width: 100%; min-height: 48px; padding: 0.6rem 0.8rem; border: 1.5px solid var(--muted); border-radius: 3px; background: #fff; color: var(--ink); font: inherit; }
+input, select, textarea { width: 100%; min-height: 48px; padding: 0.6rem 0.8rem; border: 1.5px solid var(--muted); border-radius: 3px; background: #fff; color: var(--ink); font: inherit; }
 input[aria-invalid] { border-color: var(--red); border-width: 2px; }
 fieldset { min-width: 0; margin: 0; padding: 1rem 1.2rem 1.2rem; border: 1.5px solid var(--line); border-radius: 3px; background: #f3f6fd; }
 legend { padding: 0 0.4rem; font-weight: 700; }
@@ -272,3 +272,17 @@ td.row-actions > * { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Admin checks and lists */
+.checks { list-style: none; padding: 0; display: grid; gap: 0.2rem; }
+.checks > li { border-bottom: 1px solid var(--line); padding: 0.7rem 0; }
+.checks > li.ok p { margin: 0; }
+.checks summary { cursor: pointer; }
+.checks .yes, .checks .wait { margin-left: 0.5rem; }
+.tick { display: flex; gap: 0.6rem; align-items: baseline; }
+.tick input { width: 1.1rem; min-height: 0; height: 1.1rem; flex: none; align-self: center; }
+.staff section > .button { justify-self: start; }
+td.row-actions .link { text-align: left; }
+.merge { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: end; }
+.merge .field { flex: 1 1 320px; }
+.id-box { width: 7rem; }

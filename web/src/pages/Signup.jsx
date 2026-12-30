@@ -1,6 +1,7 @@
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { post } from '../api.js';
 import { safeNext, useAction, useSession, useTitle } from '../hooks.jsx';
+import { CollegeField } from '../College.jsx';
 import { Field, formData, Problem } from '../ui.jsx';
 
 export default function Signup() {
@@ -22,7 +23,7 @@ export default function Signup() {
       <Field label="Full name" name="name" autoComplete="name" required maxLength="80" hint="As you want it on your certificate." error={error} />
       <Field label="Email" name="email" type="email" autoComplete="email" required error={error} />
       <Field label="Phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" required hint="Use the number you will pay with." error={error} />
-      <Field label="College" name="college" autoComplete="organization" required maxLength="160" error={error} />
+      <CollegeField name="college" autoComplete="organization" required hint="Pick it from the list if it is there." error={error} />
       <div className="two">
         <Field label="Department" name="department" maxLength="80" error={error} />
         <Field label="Year of study" name="year" maxLength="20" error={error} />

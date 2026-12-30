@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { Coordinators } from '../AdminTools.jsx';
 import { api } from '../api.js';
 import { useAction, useLoad, useSession, useTitle } from '../hooks.jsx';
 import { kinds } from '../season.js';
@@ -36,6 +37,7 @@ function Team({ events }) {
         {action.error && !action.error.field && <Problem error={action.error} />}
         <button className="button" disabled={action.busy}>Save role</button>
       </form>
+      <Coordinators onDone={reload} />
     </section>
   );
 }

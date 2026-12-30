@@ -4,6 +4,9 @@ import { api, post } from '../api.js';
 import { useAction, useLoad, useSession, useTitle } from '../hooks.jsx';
 import { Field, formData, Loading, Problem } from '../ui.jsx';
 
+// What a date-and-time box needs, in Indian time whatever the computer's own zone is.
+const local = (iso) => (iso ? new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 16) : '');
+
 function Settings({ event, reload }) {
   const { busy, error, run } = useAction();
   const [saved, setSaved] = useState(false);
@@ -14,7 +17,8 @@ function Settings({ event, reload }) {
       await api(`/staff/events/${event.slug}`, {
         method: 'PATCH',
         body: {
-          status: f.status, date: f.date, time: f.time, venue: f.venue, capacity: Number(f.capacity),
+          status: f.status, startsAt: f.startsAt || null, endsAt: f.endsAt || null, venue: f.venue,
+          contacts: [0, 1, 2].map((i) => ({ name: f[`contact${i}`].trim(), phone: f[`contactPhone${i}`].trim() })).filter((c) => c.name || c.phone), capacity: Number(f.capacity),
           stages: event.stages.map((s, i) => ({ name: s.name, feeUnit: f[`unit${i}`], fee: Number(f[`fee${i}`]), paymentId: f[`pay${i}`] ? Number(f[`pay${i}`]) : null })),
         },
       });
@@ -31,8 +35,8 @@ function Settings({ event, reload }) {
             <select name="status" defaultValue={event.status}><option value="announced">Not open yet</option><option value="open">Open</option><option value="closed">Closed</option></select>
           </label>
           <Field label="Seats, counted in people" name="capacity" type="number" min="1" required defaultValue={event.capacity} error={error} />
-          <Field label="Date" name="date" defaultValue={event.date} error={error} />
-          <Field label="Time" name="time" defaultValue={event.time} error={error} />
+          <Field label="Starts" name="startsAt" type="datetime-local" defaultValue={local(event.startsAt)} hint="Leave empty to show “To be announced”." error={error} />
+          <Field label="Ends" name="endsAt" type="datetime-local" defaultValue={local(event.endsAt)} error={error} />
           <Field label="Venue" name="venue" defaultValue={event.venue} error={error} />
         </div>
         {event.stages.map((s, i) => (
@@ -45,7 +49,16 @@ function Settings({ event, reload }) {
             </div>
           </fieldset>
         ))}
-        {error && !error.field && <Problem error={error} />}
+        <fieldset>
+          <legend>Contacts shown on the event page</legend>
+          {[0, 1, 2].map((i) => (
+            <div className="two" key={i}>
+              <Field label={`Contact ${i + 1}`} name={`contact${i}`} maxLength="80" defaultValue={event.contacts?.[i]?.name} />
+              <Field label="Phone" name={`contactPhone${i}`} type="tel" inputMode="numeric" defaultValue={event.contacts?.[i]?.phone} />
+            </div>
+          ))}
+        </fieldset>
+        {error && !['capacity', 'startsAt', 'endsAt', 'venue'].includes(error.field) && <Problem error={error} />}
         <button className="button" disabled={busy}>Save settings</button> {saved && <span role="status">Settings saved</span>}
       </form>
     </details>
@@ -129,10 +142,53 @@ export function Members({ reg, reload }) {
   );
 }
 
+const states = {
+  ready: 'Will qualify', moved: 'Qualified and emailed', 'not-found': 'No team here has this person', unclear: 'On more than one team', repeated: 'Same team as a line above',
+  already: 'Already in a later round', earlier: 'Still in an earlier round', unpaid: 'Has not paid for this round', changed: 'Changed while you were working. Try again',
+};
+function QualifyList({ event, reload }) {
+  const { busy, error, run } = useAction();
+  const [answer, setAnswer] = useState(null);
+  const [text, setText] = useState('');
+  const [stage, setStage] = useState(0);
+  const send = (preview) => run(async () => {
+    const rows = text.split('\n').map((l) => l.trim()).filter(Boolean).map((line) => {
+      const [who, ...note] = line.split(/[,\t]/);
+      return { who: who.trim(), note: note.join(',').trim() || undefined };
+    });
+    setAnswer({ ...(await post(`/staff/events/${event.slug}/qualify`, { rows, stage, preview })), preview });
+    if (!preview) await reload();
+  });
+  const ready = answer?.preview ? answer.results.filter((r) => r.state === 'ready').length : 0;
+  const change = (set) => (e) => { set(e.target.value); setAnswer(null); };
+  return (
+    <details className="settings">
+      <summary>Qualify a list of teams</summary>
+      <form onSubmit={(e) => { e.preventDefault(); send(true); }}>
+        {event.stages.length > 2 && (
+          <label className="field"><span>Moving on from</span><select value={stage} onChange={(e) => { setStage(Number(e.target.value)); setAnswer(null); }}>{event.stages.slice(0, -1).map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}</select></label>
+        )}
+        <label className="field"><span>Teams going to {event.stages[stage + 1].name}</span>
+          <textarea rows="6" required value={text} onChange={change(setText)} placeholder={'9876543210, Problem statement 2\n9876501234'} />
+          <small>One team on each line: the phone number, email or Yuktaha ID of any member. You can add a note after a comma, such as their problem statement.</small>
+        </label>
+        <button className="button quiet" disabled={busy}>Check the list</button>
+        <Problem error={error} />
+        {answer && (
+          <>
+            <ul className="plain-list" role="status">{answer.results.map((r, i) => <li key={i}>{r.team ? `${r.team} (${r.who})` : r.who}: <span className={/ready|moved/.test(r.state) ? 'yes' : 'wait'}>{states[r.state]}</span></li>)}</ul>
+            {answer.preview && ready > 0 && <button type="button" className="button" disabled={busy} onClick={() => window.confirm(`Move ${ready} ${ready === 1 ? 'team' : 'teams'} to ${answer.round} and email them?`) && send(false)}>Qualify {ready} {ready === 1 ? 'team' : 'teams'}</button>}
+          </>
+        )}
+      </form>
+    </details>
+  );
+}
+
 function TeamRow({ reg, admin, reload }) {
   return (
     <tr>
-      <td><strong>{reg.teamName || reg.members[0].name}</strong><br />{reg.stageName}</td>
+      <td><strong>{reg.teamName || reg.members[0].name}</strong><br />{reg.stageName}{reg.note && <><br /><small>{reg.note}</small></>}</td>
       <td><Members reg={reg} reload={reload} /></td>
       <td>{teamStatus(reg)}</td>
       <td><TeamActions reg={reg} admin={admin} reload={reload} /></td>
@@ -162,6 +218,7 @@ export default function StaffEvent() {
         <a className="button quiet" href={`/api/staff/events/${slug}/registrations.csv`} download>Download spreadsheet</a>
       </div>
       {user.role === 'admin' && <Settings event={event} reload={events.reload} />}
+      {event.stages.length > 1 && <QualifyList event={event} reload={reload} />}
       {list.length === 0 ? <p>No teams have registered yet.</p> : (
         <div className="table-scroll" tabIndex="0" role="region" aria-label="Teams">
           <table>

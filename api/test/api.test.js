@@ -4,14 +4,14 @@ import http from 'node:http';
 import { after, before, beforeEach, test } from 'node:test';
 
 // A stand-in for the PSG payment portal.
-const portal = { paid: new Map(), who: new Map(), asked: 0, down: false };
+const portal = { paid: new Map(), processing: new Map(), who: new Map(), asked: 0, down: false };
 const portalServer = http.createServer((req, res) => {
   if (portal.down) return res.writeHead(500).end();
   portal.asked++;
   const phone = req.url.match(/GetRegDetail\/(\d+)/)?.[1];
   const ids = portal.paid.get(phone);
   res.setHeader('content-type', 'application/json');
-  res.end(JSON.stringify({ isError: false, result: ids ? [{ ...portal.who.get(phone), EventDetails: ids.map((id) => ({ Participant_type: id, Paid_status: 1 })) }] : [] }));
+  res.end(JSON.stringify({ isError: false, result: ids ? [{ ...portal.who.get(phone), EventDetails: [...ids.map((id) => ({ Participant_type: id, Paid_status: 1 })), ...(portal.processing.get(phone) ?? []).map((id) => ({ Participant_type: id, Paid_status: 2 }))] }] : [] }));
 });
 await new Promise((r) => portalServer.listen(0, r));
 
@@ -23,7 +23,7 @@ process.env.EMS_WEBHOOK_SECRET = 'webhook secret for the tests only';
 process.env.SITE_URL = 'http://site.test';
 
 const { app } = await import('../src/app.js');
-const { Audit, connectDb, Event, Hook, Issue, mongoose, Payment, Receipt, Registration, User } = await import('../src/db.js');
+const { Audit, College, connectDb, Event, Hook, Issue, mongoose, Payment, PortalEntry, Receipt, Registration, User } = await import('../src/db.js');
 const { passCode, purgeUnconfirmed } = await import('../src/auth.js');
 const { redis } = await import('../src/redis.js');
 const { closeQueue, getQueue } = await import('../src/queue.js');
@@ -83,9 +83,10 @@ before(async () => {
 });
 beforeEach(async () => {
   portal.paid.clear();
+  portal.processing.clear();
   portal.who.clear();
   portal.down = false;
-  await Promise.all([User, Event, Registration, Payment, Audit, Hook, Issue, Receipt].map((m) => m.deleteMany({})));
+  await Promise.all([User, College, Event, PortalEntry, Registration, Payment, Audit, Hook, Issue, Receipt].map((m) => m.deleteMany({})));
   await redis.flushdb();
 });
 after(async () => {
@@ -668,4 +669,188 @@ test('a fee per person is owed once, by the leader, for the whole team', async (
   const res = await fetch(`${base}/api/staff/events/${event.slug}/registrations.csv`, { headers: { cookie: c.cookie } });
   const fees = (await res.text()).trim().split('\r\n').slice(1).map((l) => l.split(',')[3].replace(/"/g, ''));
   assert.deepEqual(fees, ['450', '', '']);
+});
+
+const asAdmin = async () => {
+  const admin = await account({ role: 'admin' });
+  return (method, path, data) => call(method, `/api/staff/admin/${path}`, data, admin.cookie);
+};
+const payId = (event) => event.stages[0].paymentId;
+
+test('a payment for the wrong event is noticed, and an admin can use it or refuse it', async () => {
+  const run = await asAdmin();
+  const [meant, paidFor] = [await makeEvent(), await makeEvent()];
+  const a = await account();
+  const { id } = (await join(meant, a)).json.registration;
+  portal.paid.set(a.phone, [payId(paidFor)]);
+  portal.processing.set(a.phone, [payId(meant)]);
+  const check = await call('POST', `/api/me/registrations/${id}/check-payment`, {}, a.cookie);
+  assert.deepEqual([check.json.paid, check.json.processing, check.json.paidFor], [false, true, paidFor.title]);
+  await sweepPending();
+  const [issue, ...more] = (await run('GET', 'issues')).json.rows;
+  assert.equal(more.length, 0);
+  assert.deepEqual([issue.kind, issue.person.email, issue.teams[0].id], ['wrong-event', a.email, id]);
+
+  await Issue.updateOne({ _id: issue._id }, { amount: 100 });
+  assert.equal((await run('POST', 'issues/place', { id: issue._id, registration: id })).json.error, 'short');
+  await Issue.updateOne({ _id: issue._id }, { amount: 350 });
+  assert.equal((await run('POST', 'issues/place', { id: issue._id, registration: id })).json.status, 'confirmed');
+  assert.equal((await Issue.findById(issue._id)).open, false);
+  // The same payment cannot also buy a place in the event it was made for.
+  await join(paidFor, a);
+  await sweepPending();
+  assert.equal(await Registration.countDocuments({ status: 'confirmed' }), 1);
+});
+
+test('someone who paid without registering is given a place, even in a full event', async () => {
+  const run = await asAdmin();
+  const event = await makeEvent({ capacity: 1, seatsTaken: 0, teamMin: 1, teamMax: 4, stages: [{ name: 'Entry', fee: 100, feeUnit: 'person', paymentId: 777 }] });
+  await join(event, await account());
+  const [known, stranger] = [await account(), person()];
+  portal.paid.set(known.phone, [777]);
+  portal.paid.set(stranger.phone, [777]);
+  const rows = [known, stranger].map((p, i) => ({ receiptNo: `N${i}`, name: p.name, phone: p.phone, email: p.email, entry: `Workshop on - ${event.title}`, amount: 300 }));
+  await run('POST', 'receipts', { rows });
+  await run('POST', 'receipts/match', {});
+  const issues = (await run('GET', 'issues')).json.rows;
+  assert.equal(issues.length, 2);
+  const of = (p) => issues.find((i) => i.phone === p.phone)._id;
+  assert.equal((await run('POST', 'issues/place', { id: of(stranger) })).json.error, 'no-account');
+  assert.equal((await run('POST', 'issues/email', { id: of(stranger) })).json.to, stranger.email);
+  assert.equal((await run('POST', 'issues/email', { id: of(stranger) })).status, 429);
+  assert.ok(await mailed('unplaced', stranger.email));
+  const answers = await Promise.all([1, 2].map(() => run('POST', 'issues/place', { id: of(known) })));
+  assert.ok(answers.some((r) => r.json.status === 'confirmed'));
+  const regs = await Registration.find({ 'members.email': known.email, active: true });
+  assert.deepEqual([regs.length, regs[0].size, regs[0].status], [1, 3, 'confirmed']);
+  assert.equal(await seats(event), 4);
+  assert.equal((await run('POST', 'receipts/match', {})).json.matched, 1);
+});
+
+test('portal IDs are matched by name, and two events can never share one', async () => {
+  const run = await asAdmin();
+  const a = await makeEvent({ title: 'Silicon Forge', stages: [{ name: 'Entry', fee: 100 }], status: 'announced' });
+  const b = await makeEvent({ title: 'Data & Beyond', stages: [{ name: 'Entry', fee: 100, paymentId: 5 }] });
+  const entries = [{ id: 5, name: 'Something Different' }, { id: 6, name: 'Workshop on - Data and Beyond' }, { id: 7, name: 'Silicon Forge: The FPGA Bootcamp' }];
+  assert.equal((await run('POST', 'portal-entries', { entries })).status, 204);
+  const { rows } = (await run('GET', 'payment-ids')).json;
+  const row = (e) => rows.find((r) => r.slug === e.slug);
+  assert.deepEqual([row(a).suggestion.id, row(a).suggestion.exact], [7, false]);
+  assert.deepEqual([row(b).suggestion.id, row(b).suggestion.exact], [6, true]);
+  assert.match(row(b).problem, /Something Different/);
+  const set = (...list) => run('POST', 'payment-ids', { set: list.map(([e, paymentId]) => ({ slug: e.slug, stage: 0, paymentId })) });
+  assert.equal((await set([a, 5])).json.error, 'shared-payment-id');
+  assert.equal((await set([a, 7], [b, 6])).status, 204);
+  assert.ok((await run('GET', 'payment-ids')).json.rows.every((r) => !r.problem));
+  const admin = await account({ role: 'admin' });
+  const patch = await call('PATCH', `/api/staff/events/${a.slug}`, { stages: [{ name: 'Entry', fee: 100, feeUnit: 'team', paymentId: 6 }] }, admin.cookie);
+  assert.equal(patch.json.error, 'shared-payment-id');
+  // Once money has come in under an ID, it stays.
+  const payer = await account();
+  portal.paid.set(payer.phone, [6]);
+  await join(b, payer);
+  await sweepPending();
+  assert.equal((await set([b, 8])).json.error, 'payment-id-used');
+});
+
+test('colleges are counted once however they are spelled, and can be merged', async () => {
+  const run = await asAdmin();
+  const event = await makeEvent({ kind: 'workshop', stages: [{ name: 'Entry', fee: 0 }] });
+  const other = await makeEvent({ stages: [{ name: 'Entry', fee: 0 }] });
+  const names = ['Kongu Engg. College', 'KONGU ENGG COLLEGE', 'PSG iTech', 'psg i tech', 'KEC'];
+  for (const college of names) await join(event, await account({ college }));
+  const both = await account({ college: 'KEC' });
+  await join(event, both);
+  await join(other, both);
+  await join(await makeEvent(), await account({ college: 'Unpaid College' }));
+  const get = async () => (await run('GET', 'colleges')).json;
+  const people = (r) => Object.fromEntries(r.rows.map((x) => [x.name, x.people]));
+  assert.deepEqual(Object.values(people(await get())).sort(), [2, 2, 2]);
+  await run('POST', 'colleges/merge', { names: ['KEC', 'KONGU ENGG COLLEGE', 'Kongu Engg. College'], name: 'Kongu Engineering College' });
+  const after = await get();
+  assert.deepEqual(people(after), { 'Kongu Engineering College': 4, 'PSG Institute of Technology and Applied Research': 2 });
+  assert.deepEqual([after.total.people, after.total.entries, after.total.counts.slice(0, 2)], [6, 7, [6, 1]]);
+  assert.match((await run('GET', 'colleges.csv')).text, /Kongu Engineering College/);
+  // Merging again under another name carries the earlier merges along.
+  await run('POST', 'colleges/merge', { names: ['Kongu Engineering College'], name: 'Kongu' });
+  assert.equal(people(await get()).Kongu, 4);
+});
+
+test('the checks find each kind of mismatch and stay quiet otherwise', async () => {
+  const run = await asAdmin();
+  const event = await makeEvent();
+  await account({ role: 'coordinator', events: [event.slug] });
+  const a = await account();
+  portal.paid.set(a.phone, [payId(event)]);
+  const { id } = (await join(event, a)).json.registration;
+  await sweepPending();
+  const failing = async () => (await run('GET', 'checks')).json.checks.filter((c) => !c.ok).map((c) => c.id);
+  assert.deepEqual(await failing(), []);
+  const b = await account();
+  const { id: second } = (await join(event, b)).json.registration;
+  await Registration.updateOne({ _id: second }, { status: 'confirmed', size: 9, 'members.0.phone': a.phone });
+  await Payment.updateOne({ registration: id }, { registration: new mongoose.Types.ObjectId() });
+  await Event.updateOne({ _id: event._id }, { seatsChangedAt: new Date(0), 'stages.0.paymentId': null });
+  await User.deleteMany({ role: 'coordinator' });
+  await redis.del('payments:last-sweep');
+  assert.deepEqual(await failing(), ['seats', 'size', 'unpaid', 'orphans', 'twice', 'ids', 'coordinators', 'sweep']);
+  assert.equal((await run('POST', 'checks/fix-seats', {})).json.repaired, 1);
+  assert.equal((await failing()).includes('seats'), false);
+});
+
+test('a results list moves each team on once', async () => {
+  const event = await makeEvent({ stages: [{ name: 'Online', fee: 0 }, { name: 'Final', fee: 500, paymentId: 4242 }, { name: 'Last', fee: 0 }] });
+  const c = await account({ role: 'coordinator', events: [event.slug] });
+  const [a, b, d] = [await account(), await account(), await account()];
+  await join(event, a, [details(b)]);
+  await join(event, d);
+  const rows = [{ who: `+91 ${b.phone}`, note: 'AI/ML: problem 3' }, { who: a.email }, { who: d.user.yuktahaId }, { who: '9999999999' }];
+  const send = async (preview, who = c) => call('POST', `/api/staff/events/${event.slug}/qualify`, { stage: 0, preview, rows }, who.cookie);
+  assert.equal((await send(true, a)).status, 403);
+  assert.deepEqual((await send(true)).json.results.map((r) => r.state), ['ready', 'repeated', 'ready', 'not-found']);
+  assert.equal(await Registration.countDocuments({ stage: 1 }), 0);
+  assert.deepEqual((await send(false)).json.results.map((r) => r.state), ['moved', 'repeated', 'moved', 'not-found']);
+  assert.deepEqual((await send(false)).json.results.map((r) => r.state), ['already', 'repeated', 'already', 'not-found']);
+  assert.equal((await Registration.findOne({ 'members.email': a.email })).note, 'AI/ML: problem 3');
+  assert.ok(await mailed('qualified', d.email));
+});
+
+test('coordinators are suggested from event contacts, and only added when chosen', async () => {
+  const run = await asAdmin();
+  const helper = await account();
+  const event = await makeEvent({ contacts: [{ name: 'Helper', phone: `+91 ${helper.phone}` }] });
+  const other = await makeEvent();
+  const contact = async () => (await run('GET', 'coordinators')).json.events[0].contacts[0];
+  assert.deepEqual([(await contact()).account.email, (await contact()).has], [helper.email, false]);
+  assert.equal((await User.findById(helper.user._id)).role, 'user');
+  assert.equal((await run('POST', 'coordinators', { set: [{ slug: event.slug, email: helper.email }] })).status, 204);
+  assert.equal((await contact()).has, true);
+  await run('POST', 'coordinators', { set: [{ slug: other.slug, email: helper.email }] });
+  const user = await User.findById(helper.user._id);
+  assert.deepEqual([user.role, user.events.toSorted(), user.tokenVersion], ['coordinator', [event.slug, other.slug].toSorted(), 1]);
+});
+
+test('event times are written the same way and cannot run backwards', async () => {
+  const admin = await account({ role: 'admin' });
+  const event = await makeEvent();
+  const patch = (data) => call('PATCH', `/api/staff/events/${event.slug}`, data, admin.cookie);
+  const read = async () => (await call('GET', `/api/events/${event.slug}`)).json.event;
+  assert.equal((await patch({ startsAt: '2027-02-19T09:00', endsAt: '2027-02-19T16:30' })).status, 204);
+  assert.deepEqual([(await read()).startsAt, (await read()).time], ['2027-02-19T03:30:00.000Z', '9 am to 4:30 pm']);
+  assert.equal((await read()).date, 'Fri 19 Feb 2027');
+  assert.equal((await patch({ endsAt: '2027-02-19T08:00' })).json.field, 'endsAt');
+  assert.equal((await patch({ startsAt: null, endsAt: null })).status, 204);
+  assert.equal((await read()).date, '');
+});
+
+test('test emails go to the admin who asked, and the portal lookup explains each payment', async () => {
+  const run = await asAdmin();
+  const { json } = await run('POST', 'test-emails', {});
+  assert.ok(json.count > 8);
+  assert.deepEqual(await mailed('unplaced', json.to), { test: true });
+  const event = await makeEvent();
+  const a = await account();
+  portal.paid.set(a.phone, [payId(event), 31337]);
+  const { entries } = (await run('GET', `people/${a.user.yuktahaId}/portal`)).json;
+  assert.deepEqual(entries.map((e) => [e.name, e.here]), [[event.title, 'not registered'], ['Entry 31337', 'no event uses this ID']]);
 });

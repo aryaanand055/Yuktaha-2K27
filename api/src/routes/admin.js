@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { audit } from '../audit.js';
 import { config } from '../config.js';
+import { collegeNames } from '../colleges.js';
 import { csv } from '../csv.js';
 import { Audit, Event, Hook, Issue, Payment, Receipt, Registration, User } from '../db.js';
 import { emsReady } from '../ems.js';
@@ -33,7 +34,7 @@ const byDay = (model, match, add) =>
   ]);
 
 admin.get('/overview', async (_req, res) => {
-  const [people, events, teams, approvals, money, waiting, regDays, moneyDays, colleges, issues, sweep, hook, receipt] = await Promise.all([
+  const [people, events, teams, approvals, money, waiting, regDays, moneyDays, spellings, nameOf, issues, sweep, hook, receipt] = await Promise.all([
     User.countDocuments({ emailVerified: true }),
     Event.find({}, { slug: 1, title: 1, stages: 1, capacity: 1, seatsTaken: 1, status: 1 }).sort({ order: 1 }).lean(),
     Registration.aggregate([{ $group: { _id: { event: '$event', status: '$status' }, n: { $sum: 1 } } }]),
@@ -46,7 +47,8 @@ admin.get('/overview', async (_req, res) => {
     Registration.find({ status: 'pending' }, { event: 1, stage: 1, size: 1 }).lean(),
     byDay(Registration, {}, 1),
     byDay(Payment, {}, '$amount'),
-    Registration.aggregate([{ $match: { active: true } }, { $unwind: '$members' }, { $group: { _id: { college: '$members.college', email: '$members.email' } } }, { $group: { _id: '$_id.college', n: { $sum: 1 } } }, { $sort: { n: -1, _id: 1 } }, { $limit: 10 }]),
+    Registration.aggregate([{ $match: { active: true } }, { $unwind: '$members' }, { $group: { _id: { college: '$members.college', email: '$members.email' } } }, { $group: { _id: '$_id.college', n: { $sum: 1 } } }]),
+    collegeNames(),
     Issue.countDocuments({ open: true }),
     redis.get('payments:last-sweep'),
     Hook.findOne().sort({ at: -1 }).lean(),
@@ -55,6 +57,8 @@ admin.get('/overview', async (_req, res) => {
   const count = (id, status) => teams.filter((t) => (!id || String(t._id.event) === String(id)) && t._id.status === status).reduce((n, t) => n + t.n, 0);
   const sum = (test) => money.filter((m) => test(m._id)).reduce((n, m) => n + m.amount, 0);
   const byId = new Map(events.map((e) => [String(e._id), e]));
+  const colleges = new Map();
+  for (const s of spellings) colleges.set(nameOf(s._id), (colleges.get(nameOf(s._id)) ?? 0) + s.n);
   res.json({
     people,
     teams: { confirmed: count(null, 'confirmed'), pending: count(null, 'pending'), expired: count(null, 'expired'), cancelled: count(null, 'cancelled') },
@@ -68,7 +72,7 @@ admin.get('/overview', async (_req, res) => {
       confirmed: count(e._id, 'confirmed'), pending: count(e._id, 'pending'), collected: sum((m) => String(m.event) === String(e._id)),
     })),
     days: { registrations: regDays.map((d) => [d._id, d.n]), money: moneyDays.map((d) => [d._id, d.n]) },
-    colleges: colleges.map((c) => ({ name: c._id, people: c.n })),
+    colleges: [...colleges].map(([name, n]) => ({ name, people: n })).sort((x, y) => y.people - x.people || x.name.localeCompare(y.name)).slice(0, 10),
     issues,
     portal: { ready: emsReady(), webhook: Boolean(config.ems.webhookSecret), lastSweep: JSON.parse(sweep), lastHook: hook?.at, lastReport: receipt?.importedAt },
   });
@@ -85,7 +89,7 @@ async function registrationFilter({ q, event, status, team }) {
 }
 const regView = (r) => ({
   id: String(r._id), event: r.event && { slug: r.event.slug, title: r.event.title }, teamName: r.teamName, status: r.status, stageName: r.event?.stages[r.stage]?.name,
-  size: r.size, fee: r.event ? amountDue(r.event, r) : 0, holdUntil: r.holdUntil, createdAt: r.createdAt, declined: r.declined?.map((d) => d.name) ?? [],
+  size: r.size, fee: r.event ? amountDue(r.event, r) : 0, holdUntil: r.holdUntil, createdAt: r.createdAt, note: r.note, declined: r.declined?.map((d) => d.name) ?? [],
   members: r.members.map(({ name, email, phone, college, approvedAt, checkedInAt }) => ({ name, email, phone, college, approvedAt, checkedInAt })),
 });
 admin.get('/registrations', async (req, res) => {
@@ -95,10 +99,10 @@ admin.get('/registrations', async (req, res) => {
 });
 admin.get('/registrations.csv', async (req, res) => {
   const f = query(schema.listRegistrations, req);
-  const lines = [['Event', 'Team', 'Status', 'Round', 'Team fee', 'Name', 'Email', 'Phone', 'College', 'Approved', 'Checked in', 'Registered']];
+  const lines = [['Event', 'Team', 'Status', 'Round', 'Team fee', 'Name', 'Email', 'Phone', 'College', 'Approved', 'Checked in', 'Registered', 'Note']];
   for await (const r of Registration.find(await registrationFilter(f)).sort({ createdAt: 1 }).populate('event').lean().cursor({ batchSize: 500 })) {
     const v = regView(r);
-    for (const [i, m] of v.members.entries()) lines.push([v.event?.title, v.teamName, v.status, v.stageName, i ? '' : v.fee, m.name, m.email, m.phone, m.college, m.approvedAt ? 'Yes' : 'No', m.checkedInAt?.toISOString(), v.createdAt.toISOString()]);
+    for (const [i, m] of v.members.entries()) lines.push([v.event?.title, v.teamName, v.status, v.stageName, i ? '' : v.fee, m.name, m.email, m.phone, m.college, m.approvedAt ? 'Yes' : 'No', m.checkedInAt?.toISOString(), v.createdAt.toISOString(), i ? '' : v.note]);
   }
   await audit(req, 'export', 'all registrations', { people: lines.length - 1 });
   csv(res, 'yuktaha-registrations', lines);
@@ -151,7 +155,21 @@ admin.get('/people', async (req, res) => {
 
 admin.get('/issues', async (req, res) => {
   const f = query(schema.listIssues, req);
-  res.json(await page(Issue, { open: f.state === 'open' }, f.page, { at: -1 }));
+  const found = await page(Issue, { open: f.state === 'open' }, f.page, { at: -1 });
+  // For a payment without a team: who it could belong to.
+  const phones = found.rows.filter((i) => i.open && i.paymentId).map((i) => i.phone);
+  const [people, waiting] = await Promise.all([
+    User.find({ phone: { $in: phones }, emailVerified: true }, { name: 1, email: 1, phone: 1 }).lean(),
+    Registration.find({ 'members.0.phone': { $in: phones }, status: { $in: ['pending', 'expired'] } }).populate('event').lean(),
+  ]);
+  for (const i of found.rows) {
+    if (!phones.includes(i.phone) || !i.paymentId) continue;
+    const person = people.find((u) => u.phone === i.phone);
+    i.person = person && { name: person.name, email: person.email };
+    i.teams = waiting.filter((r) => r.event && r.event.slug !== i.event && r.members[0].phone === i.phone)
+      .map((r) => ({ id: String(r._id), name: r.teamName || r.members[0].name, event: r.event.title, due: amountDue(r.event, r) }));
+  }
+  res.json(found);
 });
 admin.post('/issues/resolve', async (req, res) => {
   const { note } = body(schema.resolve, req);

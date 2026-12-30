@@ -16,11 +16,13 @@ export async function askPortal(phone) {
       const people = data?.isError ? [] : (data?.result ?? []);
       // The portal has listed entries both inside EventDetails and directly on each row.
       const entries = people.flatMap((r) => [r, ...(r.EventDetails ?? [])]);
+      const inState = (state) => new Set(entries.filter((d) => d.Participant_type && Number(d.Paid_status) === state).map((d) => Number(d.Participant_type)));
       return {
         known: people.length > 0,
         email: people.find((r) => r.Email)?.Email.trim().toLowerCase(),
         name: people.find((r) => r.Name)?.Name.trim(),
-        paid: new Set(entries.filter((d) => d.Participant_type && Number(d.Paid_status) === 1).map((d) => Number(d.Participant_type))),
+        paid: inState(1),
+        processing: inState(2),
       };
     } catch (err) {
       last = err;

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, NavLink, useParams, useSearchParams } from 'react-router';
-import { api, post, rupees } from '../api.js';
+import { post, rupees } from '../api.js';
 import { useAction, useLoad, useTitle } from '../hooks.jsx';
-import { Field, formData, Loading, Problem } from '../ui.jsx';
+import { Checks, Colleges, PlacePayment, PortalIds, PortalLookup } from '../AdminTools.jsx';
+import { formData, Loading, Problem } from '../ui.jsx';
 import NotFound from './NotFound.jsx';
 import { Members, TeamActions, teamStatus } from './StaffEvent.jsx';
 
@@ -156,7 +157,7 @@ function Registrations() {
           <Table label="Registrations" head={['Team', 'Members', 'Payment', 'Actions']}>
             {list.data.rows.map((r) => (
               <tr key={r.id}>
-                <td><strong>{r.teamName || r.members[0].name}</strong><br />{r.event?.title}{r.stageName && r.stageName !== 'Entry' && `, ${r.stageName}`}<br /><small>{when(r.createdAt)}</small></td>
+                <td><strong>{r.teamName || r.members[0].name}</strong><br />{r.event?.title}{r.stageName && r.stageName !== 'Entry' && `, ${r.stageName}`}{r.note && <><br />{r.note}</>}<br /><small>{when(r.createdAt)}</small></td>
                 <td><Members reg={r} reload={list.reload} />{r.declined.length > 0 && <small>Declined: {r.declined.join(', ')}</small>}</td>
                 <td>{teamStatus(r)}<br />{rupees(r.fee)}</td>
                 <td><TeamActions reg={r} admin reload={list.reload} /></td>
@@ -233,7 +234,7 @@ function Payments() {
 
 const problems = {
   blocked: 'Payment could not be used', payer: 'Paid by someone else', cancelled: 'Paid after cancelling', reversed: 'Payment reversed', webhook: 'Webhook not confirmed', refund: 'Refund to decide',
-  receipt: 'Unknown entry', short: 'Paid too little', duplicate: 'Paid twice', missing: 'Paid, not confirmed here', 'no-receipt': 'No receipt',
+  'wrong-event': 'Paid for a different event', receipt: 'Unknown entry', short: 'Paid too little', duplicate: 'Paid twice', missing: 'Paid, not confirmed here', 'no-receipt': 'No receipt',
 };
 function Problems() {
   const list = useList('issues');
@@ -255,7 +256,7 @@ function Problems() {
                 <td><strong>{problems[p.kind] ?? p.kind}</strong></td>
                 <td>{p.message}{p.resolvedBy && <><br /><small>Closed by {p.resolvedBy}: {p.note}</small></>}</td>
                 <td>{when(p.at)}</td>
-                <td className="row-actions">{p.phone && <Link to={`/admin/registrations?q=${p.phone}`}>Find the team</Link>}{p.open && <button className="link" onClick={() => close(p._id)}>Close</button>}</td>
+                <td className="row-actions">{p.open && p.paymentId && <PlacePayment issue={p} reload={list.reload} />}{p.phone && <Link to={`/admin/registrations?q=${p.phone}`}>Find the team</Link>}{p.open && <button className="link" onClick={() => close(p._id)}>Close</button>}</td>
               </tr>
             ))}
           </Table>
@@ -274,12 +275,12 @@ function People() {
       {!list.data ? <Waiting list={list} /> : (
         <>
           <p>{count(list.data.total)} {list.data.total === 1 ? 'account' : 'accounts'}</p>
-          <Table label="People" head={['Name', 'Contact', 'College', 'Events', 'Joined']}>
+          <Table label="People" head={['Name', 'Contact', 'College', 'Events', 'On the portal', 'Joined']}>
             {list.data.rows.map((u) => (
               <tr key={u.yuktahaId}>
                 <td><strong>{u.name}</strong><br /><small>{u.yuktahaId}{u.role !== 'user' && `, ${u.role}`}</small></td>
                 <td>{u.email}<br /><a href={`tel:+91${u.phone}`}>{u.phone}</a>{!u.confirmed && <><br /><small className="wait">Email not confirmed</small></>}</td>
-                <td>{u.college}</td><td>{u.events.join(', ')}</td><td>{when(u.joined)}</td>
+                <td>{u.college}</td><td>{u.events.join(', ')}</td><td>{u.confirmed && <PortalLookup id={u.yuktahaId} />}</td><td>{when(u.joined)}</td>
               </tr>
             ))}
           </Table>
@@ -308,7 +309,7 @@ function Activity() {
   );
 }
 
-const tabs = { overview: ['Overview', Overview], registrations: ['Registrations', Registrations], payments: ['Payments', Payments], problems: ['Problems', Problems], people: ['People', People], activity: ['Activity', Activity] };
+const tabs = { overview: ['Overview', Overview], registrations: ['Registrations', Registrations], payments: ['Payments', Payments], problems: ['Problems', Problems], checks: ['Checks', Checks], people: ['People', People], colleges: ['Colleges', Colleges], 'portal-ids': ['Portal IDs', PortalIds], activity: ['Activity', Activity] };
 
 export default function Admin() {
   const { tab = 'overview' } = useParams();

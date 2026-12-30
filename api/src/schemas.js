@@ -50,11 +50,15 @@ export const checkin = z
   .object({ event: z.string().max(100), code: z.string().trim().max(60).optional(), scanned: z.boolean().default(false), registration: z.string().regex(/^[a-f\d]{24}$/).optional(), email: email.optional() })
   .refine((v) => v.code || (v.registration && v.email), 'Scan a pass or choose a team member.');
 
+const indianTime = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/, 'Choose a date and time.').transform((v) => new Date(`${v}:00+05:30`)).refine((d) => !Number.isNaN(d.getTime()), 'Choose a date and time.').nullable();
+
 export const eventPatch = z
   .object({
     status: z.enum(['announced', 'open', 'closed']),
-    date: z.string().trim().max(60),
-    time: z.string().trim().max(60),
+    // Indian time, as a date-and-time box gives it. Null while it is still to be announced.
+    startsAt: indianTime,
+    endsAt: indianTime,
+    contacts: z.array(z.object({ name: name('the contact’s name'), phone })).max(6),
     venue: z.string().trim().max(120),
     capacity: z.number({ error: 'Enter the number of seats.' }).int().min(1, 'Seats must be 1 or more.').max(100000),
     stages: z
@@ -77,6 +81,20 @@ export const whom = z.object({ email });
 export const removeMember = z.object({ email, reason: text('a reason', 3, 200) });
 export const removePlace = z.object({ email: email.optional() });
 export const resolve = z.object({ note: text('what you did about it', 3, 300) });
+
+const slug = z.string().min(1).max(100);
+export const portalEntries = z.object({ entries: z.array(z.object({ id: z.number().int().positive(), name: z.string().trim().min(1).max(200) })).min(1).max(500) })
+  .refine((v) => new Set(v.entries.map((e) => e.id)).size === v.entries.length, 'The same portal ID appears twice in that list.');
+export const paymentIds = z.object({ set: z.array(z.object({ slug, stage: z.number().int().min(0).max(4), paymentId: z.number({ error: 'Enter a portal ID.' }).int().positive().nullable() })).min(1).max(300) });
+export const place = z.object({ id: z.string().min(1).max(200), registration: z.string().regex(/^[a-f\d]{24}$/).optional() });
+export const issueId = z.object({ id: z.string().min(1).max(200) });
+export const mergeColleges = z.object({ names: z.array(z.string().max(200)).min(1).max(100), name: text('the college’s name', 2, 160) });
+export const assign = z.object({ set: z.array(z.object({ slug, email })).min(1).max(300) });
+export const qualify = z.object({
+  preview: z.boolean().default(false),
+  stage: z.number().int().min(0).max(4),
+  rows: z.array(z.object({ who: z.string().trim().min(1).max(200), note: z.string().trim().max(120, 'Shorten the notes to 120 characters.').optional() })).min(1, 'Paste at least one team.').max(300, 'Paste up to 300 teams at a time.'),
+});
 
 const reportText = z.coerce.string().trim().max(200);
 export const receipts = z.object({

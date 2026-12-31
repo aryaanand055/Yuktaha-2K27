@@ -1,14 +1,15 @@
 import { Router } from 'express';
 import { canManage, publicUser, readPass, requireRole, requireUser, requireVerified } from '../auth.js';
-import { Event, Registration, User } from '../db.js';
+import { Event, Payment, Registration, User } from '../db.js';
 import { body, HttpError } from '../http.js';
 import { notify } from '../queue.js';
 import { audit } from '../audit.js';
 import { csv } from '../csv.js';
 import { checkPayment, confirmPayment, raiseIssue } from '../payments.js';
 import { amountDue, release } from '../registrations.js';
-import { eventTimes } from '../eventTimes.js';
-import { refuseSharedIds, refuseUsedIds } from '../portalEntries.js';
+import { changeEvent, changeOptions } from '../changeEvent.js';
+import { eventTimes, readWhenWhere } from '../eventTimes.js';
+import { refuseLostRounds, refuseSharedIds, refuseUsedIds } from '../portalEntries.js';
 import { removeMember } from '../teams.js';
 import { admin as adminRoutes } from './admin.js';
 import { tools } from './tools.js';
@@ -59,17 +60,17 @@ staff.get('/events/:slug/registrations', async (req, res) => {
   res.json({
     registrations: (await rows(event)).map((r) => ({
       id: String(r._id), teamName: r.teamName, status: r.status, stage: r.stage, stageName: event.stages[r.stage]?.name,
-      canAdvance: r.status === 'confirmed' && r.stage < event.stages.length - 1, note: r.note, members: r.members, size: r.size, createdAt: r.createdAt,
+      canAdvance: r.status === 'confirmed' && r.stage < event.stages.length - 1, note: r.note, out: Boolean(r.outAt), canGoBack: r.stage > 0 && !r.members.some((m) => m.checkedInAt), attendance: r.attendance, canChange: r.status === 'confirmed' && r.stage === 0 && !r.members.some((m) => m.checkedInAt), members: r.members, size: r.size, createdAt: r.createdAt,
     })),
   });
 });
 
 staff.get('/events/:slug/registrations.csv', async (req, res) => {
   const event = await managedEvent(req, req.params.slug);
-  const lines = [['Team', 'Status', 'Round', 'Team fee', 'Name', 'Email', 'Phone', 'College', 'Approved', 'Checked in', 'Note']];
+  const lines = [['Team', 'Status', 'Round', 'Team fee', 'Name', 'Email', 'Phone', 'College', 'Approved', 'Checked in', 'Came to earlier rounds', 'Note']];
   for (const r of await rows(event)) {
     // The fee goes on the leader's row only, so that adding up the column gives the right total.
-    for (const [i, m] of r.members.entries()) lines.push([r.teamName, r.status, event.stages[r.stage]?.name, i ? '' : amountDue(event, r), m.name, m.email, m.phone, m.college, m.approvedAt ? 'Yes' : 'No', m.checkedInAt?.toISOString(), i ? '' : r.note]);
+    for (const [i, m] of r.members.entries()) lines.push([r.teamName, r.status, event.stages[r.stage]?.name, i ? '' : amountDue(event, r), m.name, m.email, m.phone, m.college, m.approvedAt ? 'Yes' : 'No', m.checkedInAt?.toISOString(), (r.attendance ?? []).filter((a) => a.members.some((x) => x.email === m.email)).map((a) => event.stages[a.stage]?.name).join(', '), i ? '' : r.note]);
   }
   await audit(req, 'export', event.slug, { people: lines.length - 1 });
   csv(res, event.slug, lines);
@@ -89,6 +90,8 @@ staff.post('/checkin', async (req, res) => {
   const reg = await Registration.findOne(match);
   if (!reg) throw new HttpError(404, 'not-registered', `Not registered for ${event.title}.`);
   const member = reg.members.find((m) => m.email === email);
+  const round = event.stages.length > 1 ? event.stages[reg.stage]?.name : undefined;
+  if (reg.outAt) throw new HttpError(409, 'out', `${member.name}’s team did not go on from ${round}.`);
   if (reg.status !== 'confirmed') throw new HttpError(409, 'unpaid', `${member.name}’s team has not paid yet.`);
   if (!member.approvedAt) throw new HttpError(409, 'not-approved', `${member.name} has not approved their place in this team. Ask them to log in, open My pass and approve it.`);
   const done = await Registration.updateOne(
@@ -96,7 +99,7 @@ staff.post('/checkin', async (req, res) => {
     { $set: { 'members.$.checkedInAt': new Date(), 'members.$.checkedInBy': req.user.email } },
   );
   if (!data.scanned && done.modifiedCount) await audit(req, 'check-in without scan', `${event.slug}: ${email}`);
-  res.json({ name: member.name, college: member.college, teamName: reg.teamName, already: done.modifiedCount === 0 });
+  res.json({ name: member.name, college: member.college, teamName: reg.teamName, round, already: done.modifiedCount === 0 });
 });
 
 async function advance(req, reg, note) {
@@ -105,15 +108,75 @@ async function advance(req, reg, note) {
   // Attendance starts afresh each round. There is no holdUntil: a qualified team keeps its place until staff decide otherwise.
   const r = await Registration.updateOne(
     { _id: reg._id, stage: reg.stage, status: 'confirmed' },
-    { $set: { stage: reg.stage + 1, status: next.fee ? 'pending' : 'confirmed', ...(note && { note }) }, $unset: { 'members.$[].checkedInAt': 1, 'members.$[].checkedInBy': 1 } },
+    {
+      $set: { stage: reg.stage + 1, status: next.fee ? 'pending' : 'confirmed', ...(note && { note }) },
+      $push: { attendance: { stage: reg.stage, members: reg.members.filter((m) => m.checkedInAt).map((m) => ({ email: m.email, at: m.checkedInAt, by: m.checkedInBy })) } },
+      $unset: { outAt: 1, 'members.$[].checkedInAt': 1, 'members.$[].checkedInBy': 1 },
+    },
   );
   if (!r.modifiedCount) throw new HttpError(409, 'not-confirmed', 'Only a confirmed team can move to the next round.');
   await audit(req, 'qualify', teamName(reg), { round: next.name, ...(note && { note }) });
-  await notify('qualified', reg.members[0].email, { name: reg.members[0].name, event: reg.event.title, stage: next.name });
+  await notify('qualified', reg.members[0].email, { name: reg.members[0].name, event: reg.event.title, stage: next.name, when: readWhenWhere(reg.event, reg.stage + 1), fee: amountDue(reg.event, { stage: reg.stage + 1, size: reg.size }) });
 }
 staff.post('/registrations/:id/advance', async (req, res) => {
   await advance(req, await managedRegistration(req));
   res.status(204).end();
+});
+
+// Undoes a mistaken "qualify", as long as nothing has happened in the new round.
+staff.post('/registrations/:id/back', async (req, res) => {
+  const reg = await managedRegistration(req);
+  if (!reg.stage || !reg.active) throw new HttpError(409, 'first-round', 'This team is in its first round.');
+  if (reg.members.some((m) => m.checkedInAt)) throw new HttpError(409, 'checked-in', 'Someone on this team has already checked in for this round.');
+  if (await Payment.exists({ registration: reg._id, stage: reg.stage })) throw new HttpError(409, 'already-paid', 'This team has paid for this round, so it cannot be moved back.');
+  const came = reg.attendance.find((a) => a.stage === reg.stage - 1)?.members ?? [];
+  const members = reg.members.map((m) => {
+    const c = came.find((x) => x.email === m.email);
+    return { ...m.toObject(), ...(c && { checkedInAt: c.at, checkedInBy: c.by }) };
+  });
+  const r = await Registration.updateOne(
+    { _id: reg._id, updatedAt: reg.updatedAt, stage: reg.stage },
+    { $set: { stage: reg.stage - 1, status: 'confirmed', members }, $pull: { attendance: { stage: reg.stage - 1 } }, $unset: { outAt: 1 } },
+  );
+  if (!r.modifiedCount) throw new HttpError(409, 'changed', 'This team has just changed. Reload the page and try again.');
+  const stage = reg.event.stages[reg.stage - 1].name;
+  await audit(req, 'move back a round', teamName(reg), { round: stage });
+  await notify('movedBack', reg.members[0].email, { name: reg.members[0].name, event: reg.event.title, stage });
+  res.status(204).end();
+});
+
+// Tells every team still in a round that it did not go on. Only once someone has, so that it cannot be done too early by accident.
+staff.post('/events/:slug/finish-round', async (req, res) => {
+  const { stage, preview } = body(schema.finishRound, req);
+  const event = await managedEvent(req, req.params.slug);
+  if (!event.stages[stage + 1]) throw new HttpError(409, 'last-round', 'There is no round after this one.');
+  if (!(await Registration.exists({ event: event._id, active: true, stage: { $gt: stage } }))) throw new HttpError(409, 'nobody-qualified', 'Qualify the teams that are going on first.');
+  const left = { event: event._id, active: true, status: 'confirmed', stage, outAt: { $exists: false } };
+  const teams = await Registration.find(left);
+  if (preview) return res.json({ teams: teams.length });
+  let told = 0;
+  for (const reg of teams) {
+    // One at a time, so that a team qualified at this very moment is left alone.
+    const r = await Registration.updateOne({ ...left, _id: reg._id }, { $set: { outAt: new Date() } });
+    if (!r.modifiedCount) continue;
+    told++;
+    await notify('notSelected', reg.members[0].email, { name: reg.members[0].name, event: event.title, stage: event.stages[stage].name });
+  }
+  await audit(req, 'finish round', event.slug, { round: event.stages[stage].name, teams: told });
+  res.json({ teams: told });
+});
+
+// Moves a paid team to another event with the same price, for people who paid for the wrong one on the portal.
+staff.get('/registrations/:id/change-event', admin, async (req, res) => {
+  const reg = await managedRegistration(req);
+  res.json({ events: await changeOptions(reg) });
+});
+staff.post('/registrations/:id/change-event', admin, async (req, res) => {
+  const { event: slug, reason } = body(schema.changeEvent, req);
+  const reg = await managedRegistration(req);
+  const { target, team } = await changeEvent(reg, slug);
+  await audit(req, 'change event', teamName(reg), { to: target.slug, team: String(team._id), reason });
+  res.json({ event: target.title });
 });
 
 // Moves a whole results list on at once. Each line names a team by a member's phone, email or Yuktaha ID.
@@ -166,7 +229,8 @@ staff.post('/events/:slug/qualify', async (req, res) => {
 staff.post('/registrations/:id/check-payment', async (req, res) => {
   const reg = await managedRegistration(req);
   if (reg.status === 'cancelled') throw new HttpError(409, 'cancelled', 'This registration was cancelled.');
-  res.json({ paid: (await checkPayment(reg, reg.event)).paid });
+  const { paid, processing, paidFor, placedIn } = await checkPayment(reg, reg.event);
+  res.json({ paid, processing, paidFor, placedIn });
 });
 
 staff.post('/registrations/:id/confirm-offline', admin, async (req, res) => {
@@ -207,6 +271,11 @@ staff.patch('/events/:slug', admin, async (req, res) => {
   const event = await managedEvent(req, req.params.slug);
   Object.assign(data, eventTimes(data, event));
   if (data.stages) {
+    await refuseLostRounds(event, data.stages);
+    data.stages = data.stages.map((s, i) => {
+      const old = event.stages[i]?.toObject() ?? {};
+      return { ...old, ...s, ...eventTimes(s, old) };
+    });
     await refuseSharedIds([{ slug: event.slug, title: event.title, stages: data.stages }]);
     await refuseUsedIds(event, data.stages);
   }

@@ -42,8 +42,10 @@ function Entry({ reg, all, payUrl, phone, reload }) {
   const { title } = reg.event;
   const unpaid = reg.status === 'pending' || reg.status === 'expired';
   const check = useCallback(() => run(async () => {
-    const { paid, processing, paidFor } = await post(`/me/registrations/${reg.id}/check-payment`);
-    if (paid) await reload();
+    const { paid, processing, paidFor, placedIn } = await post(`/me/registrations/${reg.id}/check-payment`);
+    if (paid || placedIn) await reload();
+    if (paid) return;
+    if (placedIn) setResult(`You paid for ${placedIn} on the portal, so you now have a place there.`);
     else if (processing) setResult('The portal is still processing your payment. Do not pay again. We keep checking and will email you.');
     else if (paidFor) setResult(`The portal shows a payment from ${phone} for ${paidFor}, not for ${title}. Do not pay again. The organisers can see this and will settle it.`);
     else setResult(`No payment from ${phone} has reached us yet. If you have just paid, you can close this page: we keep checking and will email you.`);
@@ -74,10 +76,15 @@ function Entry({ reg, all, payUrl, phone, reload }) {
     <li className={`entry ${reg.status}`}>
       <div className="entry-head">
         <h3><Link to={`/events/${reg.event.slug}`}>{reg.event.title}</Link></h3>
-        <span className="status">{{ confirmed: 'Confirmed', pending: 'Payment due', expired: 'Seats released' }[reg.status]}</span>
+        <span className="status">{reg.out ? 'Finished' : { confirmed: reg.paidInsteadOf ? 'Paid' : 'Confirmed', pending: 'Payment due', expired: 'Seats released' }[reg.status]}</span>
       </div>
-      <p>{[reg.teamName, reg.stage, !reg.isLeader && reg.members.map((m) => m.name).join(', ')].filter(Boolean).join('. ')}</p>
+      <p>{[reg.teamName, !reg.rounds && reg.stage, !reg.isLeader && reg.members.map((m) => m.name).join(', ')].filter(Boolean).join('. ')}</p>
       <p className="muted">{[reg.event.date, reg.event.time, reg.event.venue].filter(Boolean).join(', ') || 'Time and venue to be announced'}</p>
+      {reg.rounds && (
+        <ol className="rounds">{reg.rounds.map((r) => <li key={r.name} className={r.state}><strong>{r.name}</strong> {{ done: 'Passed', now: 'You are here', next: 'If you qualify', out: 'You did not go on from this round' }[r.state]}{r.when && r.state !== 'done' && <small>{r.when}</small>}</li>)}</ol>
+      )}
+      {reg.paidInsteadOf && <p className="note">You registered for {reg.paidInsteadOf}, but on the portal you paid for {title}, so this is the place you have. If you meant {reg.paidInsteadOf}, do not pay again. Ask the organisers to change your event, which they can do if the price is the same.</p>}
+      {unpaid && all.some((r) => r.paidInsteadOf === title && r.active) && <p className="note">Your payment went to {all.find((r) => r.paidInsteadOf === title && r.active).event.title}. Pay here only if you want to enter both events.</p>}
       {reg.active && <Clash reg={reg} all={all} />}
       {reg.isLeader && (reg.members.length > 1 || reg.emptyPlaces > 0 || reg.canGrow) && <Team reg={reg} reload={reload} />}
       {unpaid && !reg.isLeader && <p>Your team leader needs to pay for this entry.</p>}

@@ -18,3 +18,14 @@ export function eventTimes(patch, event) {
     time: !ends ? clock(starts) : sameDay ? `${clock(starts)} to ${clock(ends)}` : `starts ${clock(starts)}, ends ${clock(ends)}`,
   };
 }
+
+// A round without its own time or place uses the event's.
+export function whenWhere(event, stage) {
+  const round = event.stages[stage];
+  const { startsAt, endsAt, date, time } = round?.startsAt ? round : event;
+  return { startsAt, endsAt, date, time, venue: round?.venue || event.venue };
+}
+export const readWhenWhere = (event, stage) => {
+  const w = whenWhere(event, stage);
+  return [w.date, w.time, w.venue].filter(Boolean).join(', ');
+};

@@ -87,7 +87,8 @@ A team is marked as paid only when the PSG portal itself says so, or when an adm
 - **No duplicates:** the database allows one payment per team and round, one team per portal payment, and one use of each receipt number typed by an admin.
 - **Amounts:** the portal's check does not say how much was paid. Its Excel report does, so import that under **Admin, Payments** now and then. It finds teams that paid too little, paid twice, or paid without registering.
 - Anything the site cannot settle appears under **Admin, Problems** until an admin closes it with a note.
-- **Paid for the wrong event, or without registering:** listed under Problems. An admin can use the payment for the team that is waiting, register the person where they paid, or email them to finish registering.
+- **Paid for another event by mistake:** the team gets its place in the event it paid for, sees that in **My pass** and is emailed. An admin can then use **Change event** on the team to move it to an event with the same price. If that cannot be done safely, for example because the event is full or the portal gives another name, it is listed under Problems.
+- **Paid without registering:** listed under Problems. An admin can use the payment for the team that is waiting, register the person where they paid, or email them to finish registering.
 
 ## What replaced last season's scripts
 
@@ -100,13 +101,21 @@ A team is marked as paid only when the PSG portal itself says so, or when an adm
 | Matching events to portal payment IDs | **Admin, Portal IDs** |
 | College-wise paid counts | **Admin, Colleges**, which can merge different spellings |
 | Looking up what one person has paid for | **Admin, People** |
-| Marking qualified hackathon teams from a list | The event's page, **Qualify a list of teams** |
+| Marking qualified hackathon teams from a list | The event's page, **Results of a round** |
 | Creating coordinator logins | **Events and staff**. Everyone uses their own account and password |
 | Turning typed times into real ones | Event settings use a date and time box. People are warned when two events clash |
 | Testing each email | **Admin, Checks** |
 | Backups and broken ID counters | Backups every 15 minutes. IDs come from one counter that cannot go backwards |
 
 Scripts that reset every role or every payment were left out on purpose. A new season starts with an empty database.
+
+## Events with several rounds
+
+An event can have up to 5 rounds, each with its own fee, portal ID, time and venue. Add them under **Event settings**. After a round, open **Results of a round** on the event's page: paste the teams that go on, then email the ones that do not. Teams see where they are in **My pass**. Check-in starts afresh each round, and the spreadsheet keeps who came to earlier ones. A team moved on by mistake can be moved back until it pays or checks in.
+
+## When something goes wrong
+
+Errors on the server, in background jobs and in people's browsers are recorded under **Admin, Errors**, without personal details. Close each one with its cause and its fix. Once the site is live, every problem and fix is also written up in [`docs/problem-log.md`](docs/problem-log.md).
 
 ## Speed and search engines
 

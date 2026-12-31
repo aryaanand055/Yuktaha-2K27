@@ -29,7 +29,7 @@ events.get('/:slug', async (req, res) => {
   shared(res).json({
     event: {
       ...summary(e), description: e.description, rules: e.rules, rounds: e.rounds, prerequisites: e.prerequisites,
-      bring: e.bring, contacts: e.contacts, stages: e.stages.map(({ name, fee, feeUnit }) => ({ name, fee, feeUnit })),
+      bring: e.bring, contacts: e.contacts, stages: e.stages.map(({ name, fee, feeUnit, date, time, venue }) => ({ name, fee, feeUnit, date, time, venue })),
     },
   });
 });

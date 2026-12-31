@@ -3,7 +3,7 @@ import { audit } from '../audit.js';
 import { runChecks } from '../checks.js';
 import { collegeReport, mergeColleges } from '../colleges.js';
 import { csv } from '../csv.js';
-import { Event, Issue, PortalEntry, Registration, User } from '../db.js';
+import { Event, Fault, Issue, PortalEntry, Registration, User } from '../db.js';
 import { askPortal, emsReady } from '../ems.js';
 import { body, HttpError, limit } from '../http.js';
 import { templateNames } from '../mail.js';
@@ -21,6 +21,33 @@ tools.post('/checks/fix-seats', async (req, res) => {
   const repaired = await repairSeats();
   await audit(req, 'fix seat counts', undefined, { events: repaired });
   res.json({ repaired });
+});
+
+// The site's own errors, each closed with its cause and its fix.
+tools.get('/faults', async (_req, res) => {
+  const [open, closed] = await Promise.all([Fault.find({ open: true }).sort({ lastAt: -1 }).limit(100).lean(), Fault.find({ open: false }).sort({ closedAt: -1 }).limit(100).lean()]);
+  res.json({ open, closed });
+});
+tools.post('/faults/close', async (req, res) => {
+  const { id, cause, fix } = body(schema.closeFault, req);
+  const fault = await Fault.findOneAndUpdate({ _id: id, open: true }, { $set: { open: false, cause, fix, closedBy: req.user.email, closedAt: new Date() } });
+  if (!fault) throw new HttpError(404, 'not-found', 'This error has already been closed.');
+  await audit(req, 'close error', fault.message, { cause, fix });
+  res.status(204).end();
+});
+
+// Everything that went wrong this season, in one file: errors, payment problems, what caused them and what was done.
+tools.get('/problem-log.csv', async (req, res) => {
+  const [faults, issues] = await Promise.all([Fault.find().lean(), Issue.find().lean()]);
+  const lines = [
+    ...faults.flatMap((f) => [
+      ...f.history.map((h) => [f.firstAt, 'Site error', f.where, f.message, '', 'Closed, came back', h.cause, h.fix, h.closedBy, h.closedAt]),
+      [f.firstAt, 'Site error', f.where, f.message, f.count, f.open ? 'Open' : 'Closed', f.cause, f.fix, f.closedBy, f.closedAt],
+    ]),
+    ...issues.map((i) => [i.at, 'Payment problem', i.event, i.message, 1, i.open ? 'Open' : 'Closed', i.kind, i.note, i.resolvedBy, i.resolvedAt]),
+  ].sort((a, b) => a[0] - b[0]).map((l) => l.map((v) => (v instanceof Date ? v.toISOString() : v)));
+  await audit(req, 'export', 'problem log');
+  csv(res, 'yuktaha-problem-log', [['First seen', 'Type', 'Where', 'What happened', 'Times', 'State', 'Cause', 'What was done', 'Closed by', 'Closed at'], ...lines]);
 });
 
 tools.get('/payment-ids', async (_req, res) => res.json(await paymentIdReport()));

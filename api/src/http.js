@@ -1,3 +1,4 @@
+import { recordFault } from './faults.js';
 import { redis } from './redis.js';
 
 export class HttpError extends Error {
@@ -43,5 +44,6 @@ export function errorHandler(err, req, res, _next) {
     return res.status(err.status).json({ error: 'invalid', message: 'That request could not be read.' });
   }
   console.error(req.method, req.path, err);
+  recordFault(`${req.method} ${req.originalUrl.split('?')[0]}`, err);
   res.status(500).json({ error: 'server', message: 'Something went wrong on our side. Try again in a minute.' });
 }

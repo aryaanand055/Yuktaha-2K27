@@ -4,7 +4,7 @@ import { HttpError } from './http.js';
 import { squash } from './portalEntries.js';
 import { getQueue, notify } from './queue.js';
 import { redis } from './redis.js';
-import { alreadyRegistered, amountDue, changeSeats, DUPLICATE, release } from './registrations.js';
+import { alreadyRegistered, amountDue, changeSeats, DUPLICATE, invite, release } from './registrations.js';
 
 // A payment counts only when the portal itself says so, or an admin records it by hand.
 // Everything else (the webhook, a returning visitor, the timers) only decides WHEN to ask the portal.
@@ -53,7 +53,7 @@ export async function confirmPayment(reg, event, payment) {
   if (payment.emsKey) {
     await Issue.updateOne({ _id: `unplaced:${payment.emsKey}`, open: true }, { $set: { open: false, resolvedAt: new Date(), resolvedBy: 'the site', note: `Confirmed ${reg.teamName || reg.members[0].name} in ${event.title}` } });
   }
-  await notify('confirmed', result.members[0].email, { name: result.members[0].name, event: event.title });
+  await notify(result.paidInsteadOf ? 'paidInstead' : 'confirmed', result.members[0].email, { name: result.members[0].name, event: event.title, chosen: result.paidInsteadOf });
   return result;
 }
 
@@ -62,6 +62,7 @@ const shareAWord = (a = '', b = '') => {
   const mine = new Set(words(a));
   return words(b).some((w) => mine.has(w));
 };
+const someoneElse = (portal, leader) => Boolean(portal.email && portal.email !== leader.email && !shareAWord(portal.name, leader.name));
 
 // `ask` can be a shared lookup, so that a sweep asks about each phone number only once.
 export async function checkPayment(reg, event, ask = askPortal) {
@@ -77,7 +78,7 @@ export async function checkPayment(reg, event, ask = askPortal) {
     throw new HttpError(503, 'portal-down', 'The payment portal is not answering. If you have paid, your place is safe. Check again later.');
   }
   if (!portal.paid.has(paymentId)) {
-    return { reg, paid: false, processing: portal.processing.has(paymentId), paidFor: await findUnplaced(leader.phone, portal, reg, event) };
+    return { reg, paid: false, processing: portal.processing.has(paymentId), ...(await settleOthers(portal, reg, event)) };
   }
   const label = `${event.title}, ${reg.teamName || leader.name}`;
   let confirmed;
@@ -89,29 +90,94 @@ export async function checkPayment(reg, event, ask = askPortal) {
     }
     throw err;
   }
-  if (portal.email && portal.email !== leader.email && !shareAWord(portal.name, leader.name)) {
+  if (someoneElse(portal, leader)) {
     await raiseIssue(`payer:${reg._id}:${reg.stage}`, { kind: 'payer', event, reg, phone: leader.phone, message: `${label}: paid on the portal by ${portal.name || 'someone'} (${portal.email}), but the team leader is ${leader.name} (${leader.email}). Check that nobody is using another person's payment.` });
   }
   return { reg: confirmed, paid: true };
 }
 
-// People sometimes pay for the wrong entry on the portal. Lists payments that no team has used, and returns the first one's name.
-async function findUnplaced(phone, portal, reg, event) {
-  let first;
+// People sometimes choose one event here and pay for another on the portal. The portal decides what they bought, so they get
+// their place in the event they paid for. Whatever cannot be settled safely becomes a problem for the admins.
+// `placedIn` names the event they were entered in, and `paidFor` a payment that is still waiting for an admin.
+async function settleOthers(portal, reg, event) {
+  const leader = reg.members[0];
+  const result = {};
   for (const paymentId of portal.paid) {
-    if (await Payment.exists({ emsKey: portalKey(phone, paymentId) })) continue;
-    const other = await Event.findOne({ 'stages.paymentId': paymentId }).lean();
+    if (await Payment.exists({ emsKey: portalKey(leader.phone, paymentId) })) continue;
+    const other = await Event.findOne({ 'stages.paymentId': paymentId });
+    const round = other?.stages.findIndex((s) => s.paymentId === paymentId);
+    const sameEvent = other?._id.equals(event._id);
     // Their own entry in that event will claim it.
-    if (other && (await Registration.exists({ event: other._id, 'members.0.phone': phone, status: { $in: ['pending', 'expired', 'confirmed'] } }))) continue;
-    const name = other?.title ?? (await PortalEntry.findById(paymentId))?.name ?? `entry ${paymentId}`;
-    first ??= name;
-    const stage = other?.stages.find((s) => s.paymentId === paymentId);
-    await raiseIssue(unplacedKey(phone, paymentId), {
-      kind: 'wrong-event', event: other ?? undefined, reg, phone, paymentId, email: portal.email, amount: stage?.feeUnit === 'team' ? stage.fee : undefined,
-      message: `${reg.members[0].name} (${phone}) paid on the portal for ${name}, but registered for ${event.title}. ${other ? '' : 'No event here uses that portal ID.'}`.trim(),
+    const ownEntry = async () => other && !sameEvent && Registration.exists({ event: other._id, 'members.0.phone': leader.phone, status: { $in: ['pending', 'expired', 'confirmed'] } });
+    if (await ownEntry()) continue;
+
+    let why = '';
+    if (!other) why = 'No event here uses that portal ID.';
+    else if (sameEvent) why = `They still owe the fee for ${event.stages[reg.stage].name}.`;
+    else if (round > 0) why = 'That is a later round, which they have not qualified for.';
+    else if (someoneElse(portal, leader)) why = `The portal gives a different name, ${portal.name || portal.email}.`;
+    else {
+      try {
+        if (await enterWherePaid(other, reg, event, portal)) {
+          result.placedIn = other.title;
+          continue;
+        }
+        why = 'That event has no seats left.';
+      } catch (err) {
+        if (!(err instanceof HttpError)) throw err;
+        why = err.message;
+      }
+      // Another check, running at the same moment, may have entered them already.
+      if (await ownEntry()) continue;
+    }
+    const name = other ? other.title + (other.stages.length > 1 ? `, ${other.stages[round].name}` : '') : (await PortalEntry.findById(paymentId))?.name ?? `entry ${paymentId}`;
+    result.paidFor ??= name;
+    const stage = other?.stages[round];
+    await raiseIssue(unplacedKey(leader.phone, paymentId), {
+      kind: 'wrong-event', event: other ?? undefined, reg, phone: leader.phone, paymentId, email: portal.email, amount: stage?.feeUnit === 'team' ? stage.fee : undefined,
+      message: `${leader.name} (${leader.phone}) paid on the portal for ${name}, but registered for ${event.title}${sameEvent ? `, ${event.stages[reg.stage].name}` : ''}. ${why}`,
     });
   }
-  return first;
+  return result;
+}
+
+const teamNameFor = (event, name, leader) => (event.teamMax > 1 ? name || `${leader.name}’s team` : undefined);
+
+// Enters the leader, with the same team if it fits, in the event they paid for. Returns null when that event is full.
+async function enterWherePaid(other, reg, event, portal) {
+  const [leader, ...rest] = reg.members;
+  const fits = reg.size >= other.teamMin && reg.size <= other.teamMax;
+  const size = fits ? reg.size : other.teamMin;
+  const busy = new Set((await Registration.find({ event: other._id, active: true, 'members.email': { $in: rest.map((m) => m.email) } }).lean()).flatMap((r) => r.members.map((m) => m.email)));
+  // Their approval was for the other event, so members are asked again.
+  const others = fits ? rest.filter((m) => !busy.has(m.email)).map(({ name, email, phone, college }) => ({ name, email, phone, college })) : [];
+  const seated = await changeSeats(other._id, size, { $expr: { $lte: [{ $add: ['$seatsTaken', size] }, '$capacity'] } });
+  if (!seated.modifiedCount) return null;
+  const { name, email, phone, college } = leader;
+  const placed = await createPaid(other, portal, {
+    leader: reg.leader, size, teamName: teamNameFor(other, reg.teamName, leader), paidInsteadOf: event.title,
+    members: [{ name, email, phone, college, approvedAt: new Date() }, ...others],
+  });
+  await Promise.all(placed.members.slice(1).map((m) => invite(other, placed, m)));
+  return placed;
+}
+
+// The seats must already be taken. They are given back if anything goes wrong.
+async function createPaid(event, portal, entry) {
+  let reg;
+  try {
+    reg = await Registration.create({ ...entry, event: event._id, status: 'pending' });
+  } catch (err) {
+    await changeSeats(event._id, -entry.size);
+    if (err.code === DUPLICATE) throw await alreadyRegistered(event, entry.members);
+    throw err;
+  }
+  try {
+    return (await checkPayment(reg, event, async () => portal)).reg;
+  } catch (err) {
+    await release(reg._id, 'cancelled');
+    throw err;
+  }
 }
 
 // Gives a payment without a team its place: either a team already waiting in another event, or a new entry in the event they paid for.
@@ -148,22 +214,9 @@ export async function placePayment(issue, registration) {
   const places = stage.feeUnit === 'person' && stage.fee && issue.amount ? Math.floor(issue.amount / stage.fee) : source.teamMin;
   const size = Math.min(source.teamMax, Math.max(source.teamMin, places));
   const member = { name: person.name, email: person.email, phone: person.phone, college: person.college, approvedAt: new Date() };
-  let reg;
   // They have paid, so they get in even when the event is full or closed.
   await changeSeats(source._id, size);
-  try {
-    reg = await Registration.create({ event: source._id, leader: person._id, teamName: source.teamMax > 1 ? `${person.name}’s team` : undefined, members: [member], size, status: 'pending' });
-  } catch (err) {
-    await changeSeats(source._id, -size);
-    if (err.code === DUPLICATE) throw await alreadyRegistered(source, [member]);
-    throw err;
-  }
-  try {
-    return (await checkPayment(reg, source, async () => portal)).reg;
-  } catch (err) {
-    await release(reg._id, 'cancelled');
-    throw err;
-  }
+  return createPaid(source, portal, { leader: person._id, teamName: teamNameFor(source, undefined, person), members: [member], size });
 }
 
 const askOnce = () => {

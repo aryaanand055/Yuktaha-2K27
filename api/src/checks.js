@@ -1,4 +1,4 @@
-import { Event, Issue, Payment, PortalEntry, Receipt, Registration, User } from './db.js';
+import { Event, Fault, Issue, Payment, PortalEntry, Receipt, Registration, User } from './db.js';
 import { paymentIdReport } from './portalEntries.js';
 import { receiptReader } from './payments.js';
 import { getQueue } from './queue.js';
@@ -8,10 +8,10 @@ const nameOf = (reg) => reg.teamName || reg.members[0].name;
 
 // Looks for every kind of mismatch that needed a script last season. Changes nothing.
 export async function runChecks() {
-  const [events, regs, payments, receipts, staff, ids, reader, failed, sweep, entries, issues] = await Promise.all([
+  const [events, regs, payments, receipts, staff, ids, reader, failed, sweep, entries, issues, faults] = await Promise.all([
     Event.find().sort({ order: 1 }).lean(),
     Registration.find({}, { event: 1, teamName: 1, 'members.name': 1, 'members.email': 1, 'members.phone': 1, size: 1, stage: 1, status: 1, active: 1 }).lean(),
-    Payment.find({}, { registration: 1, event: 1, stage: 1, amount: 1 }).lean(),
+    Payment.find({}, { registration: 1, event: 1, stage: 1, amount: 1, emsKey: 1 }).lean(),
     Receipt.find().lean(),
     User.find({ role: 'coordinator' }, { events: 1 }).lean(),
     paymentIdReport(),
@@ -20,6 +20,7 @@ export async function runChecks() {
     redis.get('payments:last-sweep'),
     PortalEntry.countDocuments(),
     Issue.countDocuments({ open: true }),
+    Fault.find({ open: true }).sort({ lastAt: -1 }).limit(200).lean(),
   ]);
   const byId = new Map(events.map((e) => [String(e._id), e]));
   const regById = new Map(regs.map((r) => [String(r._id), r]));
@@ -50,7 +51,9 @@ export async function runChecks() {
   for (const p of payments) {
     const reg = regById.get(String(p.registration));
     const event = byId.get(String(p.event));
-    if (event) table.get(event.slug).payments++;
+    // Counted under what the portal calls it, so that a team moved to another event does not look like a mismatch.
+    const bought = p.emsKey ? events.find((e) => e.stages.some((s) => s.paymentId === Number(p.emsKey.split(':')[1]))) : undefined;
+    if (bought ?? event) table.get((bought ?? event).slug).payments++;
     if (!reg?.active) found.orphans.push({ text: `${event?.title ?? 'A removed event'}: ₹${p.amount} from ${reg ? nameOf(reg) : 'a deleted team'}`, q: reg?.members[0].phone });
   }
   for (const r of receipts) {
@@ -77,6 +80,7 @@ export async function runChecks() {
       check('ids', 'Portal IDs are right', ids.rows.filter((r) => r.problem).map((r) => ({ text: `${r.title}${r.stageName ? `, ${r.stageName}` : ''}: ${r.problem}` })), entries ? 'Fix these under Portal IDs.' : 'Import the portal’s event list under Portal IDs.'),
       check('coordinators', 'Every event has a coordinator', events.filter((e) => !looked.has(e.slug)).map((e) => ({ text: e.title })), 'Assign them under Events and staff.'),
       check('mail', 'Emails are going out', mail.map((j) => ({ text: `${j.data.template} to ${j.data.to}: ${j.failedReason}` })), 'These failed five times in the last week. Send a test email to check the mail account.'),
+      check('faults', 'No open errors in the site', faults.map((f) => ({ text: `${f.where}: ${f.message}` })), 'Find the cause under Errors, then close each one with what was done.'),
       check('sweep', 'Payments are being checked', late ? [{ text: lastSweep ? 'The last check was more than 40 minutes ago.' : 'No check has run yet.' }] : lastSweep.unreachable ? [{ text: `The portal did not answer for ${lastSweep.unreachable} teams.` }] : [], 'The worker runs this every 15 minutes. If it is late, restart the worker.'),
     ],
     issues,

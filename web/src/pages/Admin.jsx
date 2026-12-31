@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, useParams, useSearchParams } from 'react-router';
 import { post, rupees } from '../api.js';
 import { useAction, useLoad, useTitle } from '../hooks.jsx';
-import { Checks, Colleges, PlacePayment, PortalIds, PortalLookup } from '../AdminTools.jsx';
+import { Checks, Colleges, Errors, PlacePayment, PortalIds, PortalLookup } from '../AdminTools.jsx';
 import { formData, Loading, Problem } from '../ui.jsx';
 import NotFound from './NotFound.jsx';
 import { Members, TeamActions, teamStatus } from './StaffEvent.jsx';
@@ -309,7 +309,7 @@ function Activity() {
   );
 }
 
-const tabs = { overview: ['Overview', Overview], registrations: ['Registrations', Registrations], payments: ['Payments', Payments], problems: ['Problems', Problems], checks: ['Checks', Checks], people: ['People', People], colleges: ['Colleges', Colleges], 'portal-ids': ['Portal IDs', PortalIds], activity: ['Activity', Activity] };
+const tabs = { overview: ['Overview', Overview], registrations: ['Registrations', Registrations], payments: ['Payments', Payments], problems: ['Problems', Problems], checks: ['Checks', Checks], errors: ['Errors', Errors], people: ['People', People], colleges: ['Colleges', Colleges], 'portal-ids': ['Portal IDs', PortalIds], activity: ['Activity', Activity] };
 
 export default function Admin() {
   const { tab = 'overview' } = useParams();

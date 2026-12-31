@@ -2,6 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App.jsx';
+import { watchErrors } from './report.js';
+
+watchErrors();
 
 const root = document.getElementById('root');
 const sent = document.getElementById('data');

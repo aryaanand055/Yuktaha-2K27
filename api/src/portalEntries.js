@@ -1,4 +1,4 @@
-import { Event, Payment, PortalEntry } from './db.js';
+import { Event, Payment, PortalEntry, Registration } from './db.js';
 import { HttpError } from './http.js';
 
 // The portal calls the same event "Workshop on - Python" where we say "Python".
@@ -64,6 +64,15 @@ export async function refuseUsedIds(event, stages) {
     if (!old.paymentId || stages[i]?.paymentId === old.paymentId) continue;
     const used = await Payment.countDocuments({ event: event._id, stage: i, emsKey: { $regex: `:${old.paymentId}$` } });
     if (used) throw new HttpError(409, 'payment-id-used', `${used} ${used === 1 ? 'payment has' : 'payments have'} already come in for ${event.title} under portal ID ${old.paymentId}, so it cannot be changed.`);
+  }
+}
+
+// A round can only be taken away while no team has reached it.
+export async function refuseLostRounds(event, stages) {
+  if (stages.length >= event.stages.length) return;
+  const beyond = { event: event._id, stage: { $gte: stages.length } };
+  if ((await Registration.exists({ ...beyond, active: true })) || (await Payment.exists(beyond))) {
+    throw new HttpError(409, 'round-in-use', 'Teams have already reached the round you are removing. Move them back first.');
   }
 }
 

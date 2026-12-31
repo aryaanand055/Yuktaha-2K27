@@ -28,6 +28,7 @@ export default function Event() {
           {e.prizes.map((p) => <div key={p.place}><dt>{p.place}</dt><dd>{rupees(p.amount)}</dd></div>)}
           <div><dt>When</dt><dd>{[e.date, e.time].filter(Boolean).join(', ') || 'To be announced'}</dd></div>
           <div><dt>Where</dt><dd>{e.venue || 'To be announced'}</dd></div>
+          {e.stages.length > 1 && e.stages.filter((s) => s.date || s.venue).map((s) => <div key={s.name}><dt>{s.name}</dt><dd>{[s.date, s.time, s.venue].filter(Boolean).join(', ')}</dd></div>)}
         </dl>
         {e.status === 'open' && !full && <Link className="button wide" to={`/events/${e.slug}/register`}>{e.teamMax > 1 ? 'Register a team' : 'Register'}</Link>}
         {e.status === 'open' && <p className="muted">{full ? 'Every seat is taken. Seats free up when unpaid teams drop out, so check again later.' : `${e.seatsLeft} seats left`}</p>}

@@ -25,7 +25,7 @@ export default function CheckIn() {
     last.current = { code, at: Date.now() };
     try {
       const r = await post('/staff/checkin', { event: slug, code, scanned });
-      setResult({ tone: r.already ? 'warn' : 'good', title: r.already ? `${r.name} was already checked in` : `${r.name} is checked in`, detail: [r.teamName, r.college].filter(Boolean).join(', ') });
+      setResult({ tone: r.already ? 'warn' : 'good', title: r.already ? `${r.name} was already checked in` : `${r.name} is checked in`, detail: [r.round, r.teamName, r.college].filter(Boolean).join(', ') });
     } catch (err) {
       setResult({ tone: 'bad', title: err.message });
     }

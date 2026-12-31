@@ -66,6 +66,12 @@ const eventSchema = new Schema(
         fee: { type: Number, default: 0 },
         feeUnit: { type: String, enum: ['team', 'person'], default: 'team' },
         paymentId: { type: Number, default: null },
+        // When and where this round is held, if that differs from the event as a whole.
+        startsAt: Date,
+        endsAt: Date,
+        date: String,
+        time: String,
+        venue: String,
       },
     ],
     order: { type: Number, default: 0 },
@@ -106,6 +112,12 @@ const registrationSchema = new Schema(
     confirmedAt: Date,
     // For example the problem statement a team qualified with.
     note: String,
+    // Set when the team was told that it is not going on to the next round.
+    outAt: Date,
+    // Who came to the rounds before this one.
+    attendance: [{ _id: false, stage: Number, members: [{ _id: false, email: String, at: Date, by: String }] }],
+    // The event they had chosen, when the site entered them here because this is what they paid for.
+    paidInsteadOf: String,
   },
   { timestamps: true },
 );
@@ -202,6 +214,26 @@ issueSchema.index({ open: 1, at: -1 });
 issueSchema.index({ phone: 1 });
 export const Issue = mongoose.model('Issue', issueSchema);
 
+// Errors in the site itself. The same error is one entry with a count, so a busy hour does not bury the others.
+const faultSchema = new Schema({
+  _id: String,
+  where: { type: String, required: true },
+  message: { type: String, required: true },
+  stack: String,
+  count: { type: Number, default: 0 },
+  firstAt: Date,
+  lastAt: Date,
+  open: { type: Boolean, default: true },
+  cause: String,
+  fix: String,
+  closedBy: String,
+  closedAt: Date,
+  // Earlier times this was closed and then came back.
+  history: [{ _id: false, cause: String, fix: String, closedBy: String, closedAt: Date }],
+});
+faultSchema.index({ open: 1, lastAt: -1 });
+export const Fault = mongoose.model('Fault', faultSchema);
+
 // What staff did, and when. The API only ever adds to this.
 const auditSchema = new Schema({
   at: { type: Date, default: Date.now },
@@ -217,7 +249,7 @@ export const Audit = mongoose.model('Audit', auditSchema);
 export async function connectDb() {
   await mongoose.connect(config.mongoUrl, { maxPoolSize: 20, autoIndex: false });
   // Registration safety depends on these indexes, so finish building them before serving.
-  await Promise.all([User, Event, Registration, Payment, Audit, Hook, Receipt, Issue].map((m) => m.createIndexes()));
+  await Promise.all([User, Event, Registration, Payment, Audit, Hook, Receipt, Issue, Fault].map((m) => m.createIndexes()));
 }
 
 export async function nextSeq(name) {

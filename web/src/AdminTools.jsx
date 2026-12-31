@@ -222,10 +222,55 @@ export function PlacePayment({ issue, reload }) {
       {issue.teams?.map((t) => (
         <button key={t.id} className="link" disabled={busy} onClick={() => place(`Use this payment for ${t.name} in ${t.event}, instead of the event it was made for?`, t.id)}>Use it for {t.event}</button>
       ))}
-      {issue.person && issue.event && <button className="link" disabled={busy} onClick={() => place(`Register ${issue.person.name} (${issue.person.email}) in the event they paid for? They get a place even if it is full.`)}>Register them where they paid</button>}
-      {!issue.person && issue.email && issue.event && <button className="link" disabled={busy} onClick={email}>Email them to register</button>}
+      {issue.person && issue.canRegister && <button className="link" disabled={busy} onClick={() => place(`Register ${issue.person.name} (${issue.person.email}) in the event they paid for? They get a place even if it is full.`)}>Register them where they paid</button>}
+      {!issue.person && issue.email && issue.canRegister && <button className="link" disabled={busy} onClick={email}>Email them to register</button>}
       {said && <span role="status">{said}</span>}
       <Problem error={error} />
+    </>
+  );
+}
+
+const at = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+export function Errors() {
+  const { data: d, error, reload } = useLoad('/staff/admin/faults');
+  const { busy, error: failed, run } = useAction();
+  if (!d) return error ? <Problem error={error} retry={reload} /> : <Loading />;
+  const close = (id) => (e) => {
+    const { cause, fix } = formData(e);
+    run(async () => { await post('/staff/admin/faults/close', { id, cause, fix }); await reload(); });
+  };
+  return (
+    <>
+      <p>Errors in the site itself, on the server and in people’s browsers. Each is recorded by itself, without personal details. Close it with what caused it and how it was fixed. If it happens again, it opens again.</p>
+      <div className="actions"><a className="button quiet" href="/api/staff/admin/problem-log.csv" download>Download the full problem log</a></div>
+      <Problem error={failed} />
+      {d.open.length === 0 && <p>No open errors.</p>}
+      <ul className="checks">
+        {d.open.map((f) => (
+          <li key={f._id} className="bad">
+            <details>
+              <summary><strong>{f.message}</strong> <span className="wait">{f.count === 1 ? 'Once' : `${count(f.count)} times`}</span></summary>
+              <p>{f.where}. First seen {at(f.firstAt)}, last {at(f.lastAt)}.</p>
+              {f.history.map((h) => <p key={h.closedAt} className="note">It came back after being closed on {at(h.closedAt)}. Cause: {h.cause} Fix: {h.fix}</p>)}
+              {f.stack && <pre>{f.stack}</pre>}
+              <form className="role-form" onSubmit={close(f._id)}>
+                <label className="field"><span>What caused it</span><textarea name="cause" rows="2" required minLength="3" maxLength="1000" /></label>
+                <label className="field"><span>How it was fixed</span><textarea name="fix" rows="2" required minLength="3" maxLength="1000" /></label>
+                <button className="button" disabled={busy}>Close this error</button>
+              </form>
+            </details>
+          </li>
+        ))}
+      </ul>
+      {d.closed.length > 0 && (
+        <section>
+          <h2>Closed</h2>
+          <Scroll label="Closed errors">
+            <thead><tr><th>Error</th><th>Cause</th><th>Fix</th><th>Closed</th></tr></thead>
+            <tbody>{d.closed.map((f) => <tr key={f._id}><td>{f.message}<br /><small>{f.where}</small></td><td>{f.cause}</td><td>{f.fix}</td><td>{at(f.closedAt)}<br /><small>{f.closedBy}</small></td></tr>)}</tbody>
+          </Scroll>
+        </section>
+      )}
     </>
   );
 }

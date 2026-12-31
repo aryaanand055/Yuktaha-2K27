@@ -89,7 +89,7 @@ async function registrationFilter({ q, event, status, team }) {
 }
 const regView = (r) => ({
   id: String(r._id), event: r.event && { slug: r.event.slug, title: r.event.title }, teamName: r.teamName, status: r.status, stageName: r.event?.stages[r.stage]?.name,
-  size: r.size, fee: r.event ? amountDue(r.event, r) : 0, holdUntil: r.holdUntil, createdAt: r.createdAt, note: r.note, declined: r.declined?.map((d) => d.name) ?? [],
+  size: r.size, fee: r.event ? amountDue(r.event, r) : 0, holdUntil: r.holdUntil, createdAt: r.createdAt, note: r.note, out: Boolean(r.outAt), canChange: r.status === 'confirmed' && r.stage === 0 && !r.members.some((m) => m.checkedInAt), declined: r.declined?.map((d) => d.name) ?? [],
   members: r.members.map(({ name, email, phone, college, approvedAt, checkedInAt }) => ({ name, email, phone, college, approvedAt, checkedInAt })),
 });
 admin.get('/registrations', async (req, res) => {
@@ -158,15 +158,18 @@ admin.get('/issues', async (req, res) => {
   const found = await page(Issue, { open: f.state === 'open' }, f.page, { at: -1 });
   // For a payment without a team: who it could belong to.
   const phones = found.rows.filter((i) => i.open && i.paymentId).map((i) => i.phone);
-  const [people, waiting] = await Promise.all([
+  const [bought, people, waiting] = await Promise.all([
+    Event.find({ 'stages.0.paymentId': { $in: found.rows.map((i) => i.paymentId).filter(Boolean) } }, { stages: 1 }).lean(),
     User.find({ phone: { $in: phones }, emailVerified: true }, { name: 1, email: 1, phone: 1 }).lean(),
     Registration.find({ 'members.0.phone': { $in: phones }, status: { $in: ['pending', 'expired'] } }).populate('event').lean(),
   ]);
   for (const i of found.rows) {
     if (!phones.includes(i.phone) || !i.paymentId) continue;
     const person = people.find((u) => u.phone === i.phone);
+    // A later round is not something people can be registered for.
+    i.canRegister = bought.some((e) => e.stages[0].paymentId === i.paymentId);
     i.person = person && { name: person.name, email: person.email };
-    i.teams = waiting.filter((r) => r.event && r.event.slug !== i.event && r.members[0].phone === i.phone)
+    i.teams = waiting.filter((r) => r.event && r.event.stages[r.stage]?.paymentId !== i.paymentId && r.members[0].phone === i.phone)
       .map((r) => ({ id: String(r._id), name: r.teamName || r.members[0].name, event: r.event.title, due: amountDue(r.event, r) }));
   }
   res.json(found);

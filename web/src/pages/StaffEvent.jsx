@@ -10,6 +10,9 @@ const local = (iso) => (iso ? new Date(new Date(iso).getTime() + 5.5 * 3600_000)
 function Settings({ event, reload }) {
   const { busy, error, run } = useAction();
   const [saved, setSaved] = useState(false);
+  // Each round keeps its own key, so that boxes keep what was typed when one is added.
+  const [rounds, setRounds] = useState(() => event.stages.map((s, key) => ({ ...s, key })));
+  const addRound = () => setRounds((r) => [...r, { key: r.at(-1).key + 1, name: `Round ${r.length + 1}`, fee: 0, feeUnit: 'team' }]);
   const submit = (e) => {
     const f = formData(e);
     setSaved(false);
@@ -19,7 +22,10 @@ function Settings({ event, reload }) {
         body: {
           status: f.status, startsAt: f.startsAt || null, endsAt: f.endsAt || null, venue: f.venue,
           contacts: [0, 1, 2].map((i) => ({ name: f[`contact${i}`].trim(), phone: f[`contactPhone${i}`].trim() })).filter((c) => c.name || c.phone), capacity: Number(f.capacity),
-          stages: event.stages.map((s, i) => ({ name: s.name, feeUnit: f[`unit${i}`], fee: Number(f[`fee${i}`]), paymentId: f[`pay${i}`] ? Number(f[`pay${i}`]) : null })),
+          stages: rounds.map(({ key: k, name }) => ({
+            name: rounds.length > 1 ? f[`name${k}`] : name, feeUnit: f[`unit${k}`], fee: Number(f[`fee${k}`]), paymentId: f[`pay${k}`] ? Number(f[`pay${k}`]) : null,
+            ...(rounds.length > 1 ? { startsAt: f[`starts${k}`] || null, endsAt: f[`ends${k}`] || null, venue: f[`venue${k}`] } : { startsAt: null, endsAt: null, venue: '' }),
+          })),
         },
       });
       await reload();
@@ -39,9 +45,17 @@ function Settings({ event, reload }) {
           <Field label="Ends" name="endsAt" type="datetime-local" defaultValue={local(event.endsAt)} error={error} />
           <Field label="Venue" name="venue" defaultValue={event.venue} error={error} />
         </div>
-        {event.stages.map((s, i) => (
-          <fieldset key={s.name}>
-            <legend>{s.name}</legend>
+        {rounds.map(({ key: i, ...s }, at) => (
+          <fieldset key={i}>
+            <legend>{rounds.length > 1 ? `Round ${at + 1}` : s.name}</legend>
+            {rounds.length > 1 && (
+              <div className="two">
+                <Field label="Name of the round" name={`name${i}`} required maxLength="40" defaultValue={s.name} />
+                <Field label="Venue, if different" name={`venue${i}`} maxLength="120" defaultValue={s.venue} />
+                <Field label="Starts" name={`starts${i}`} type="datetime-local" defaultValue={local(s.startsAt)} hint="Leave empty to use the event’s own time." />
+                <Field label="Ends" name={`ends${i}`} type="datetime-local" defaultValue={local(s.endsAt)} />
+              </div>
+            )}
             <div className="three">
               <Field label="Fee in rupees" name={`fee${i}`} type="number" min="0" required defaultValue={s.fee} />
               <label className="field"><span>Charged</span><select name={`unit${i}`} defaultValue={s.feeUnit}><option value="team">Per team</option><option value="person">Per person</option></select></label>
@@ -49,6 +63,10 @@ function Settings({ event, reload }) {
             </div>
           </fieldset>
         ))}
+        <div className="actions">
+          {rounds.length < 5 && <button type="button" className="button quiet" onClick={addRound}>Add a round</button>}
+          {rounds.length > 1 && <button type="button" className="link" onClick={() => setRounds((r) => r.slice(0, -1))}>Remove the last round</button>}
+        </div>
         <fieldset>
           <legend>Contacts shown on the event page</legend>
           {[0, 1, 2].map((i) => (
@@ -65,7 +83,7 @@ function Settings({ event, reload }) {
   );
 }
 
-export const teamStatus = (reg) => ({ confirmed: 'Paid', pending: 'Unpaid', expired: 'Seats released', cancelled: 'Cancelled' })[reg.status];
+export const teamStatus = (reg) => reg.out ? 'Did not go on' : ({ confirmed: 'Paid', pending: 'Unpaid', expired: 'Seats released', cancelled: 'Cancelled' })[reg.status];
 
 function RecordPayment({ reg, onDone }) {
   const { busy, error, run } = useAction();
@@ -90,6 +108,32 @@ function RecordPayment({ reg, onDone }) {
   );
 }
 
+// For people who paid for the wrong event on the portal. Lists only events with the same price.
+function ChangeEvent({ reg, name, onDone }) {
+  const { busy, error, run } = useAction();
+  const [events, setEvents] = useState(null);
+  const open = (e) => { if (e.currentTarget.open && !events) run(async () => setEvents((await api(`/staff/registrations/${reg.id}/change-event`)).events)); };
+  const submit = (e) => {
+    const { event, reason } = formData(e);
+    const to = events.find((x) => x.slug === event);
+    if (window.confirm(`Move ${name} to ${to.title}, with their payment, and email them?`)) run(async () => { await post(`/staff/registrations/${reg.id}/change-event`, { event, reason }); await onDone(); });
+  };
+  return (
+    <details className="record" onToggle={open}>
+      <summary>Change event</summary>
+      {events?.length === 0 && <p>No other event has the same price for a team of this size.</p>}
+      {events?.length > 0 && (
+        <form onSubmit={submit}>
+          <label className="field"><span>Move to</span><select name="event">{events.toSorted((a, b) => b.chosen - a.chosen).map((x) => <option key={x.slug} value={x.slug} disabled={x.full}>{x.title}{x.chosen ? ' (they registered for this)' : ''}{x.full ? ' (full)' : ''}</option>)}</select><small>Only events with the same price are listed.</small></label>
+          <Field label="Reason" name="reason" required minLength="3" maxLength="200" defaultValue="Paid for the wrong event on the portal" error={error} />
+          <button className="button" disabled={busy}>Change event</button>
+        </form>
+      )}
+      {error && error.field !== 'reason' && <Problem error={error} />}
+    </details>
+  );
+}
+
 export function TeamActions({ reg, admin, reload }) {
   const { busy, error, run } = useAction();
   const [result, setResult] = useState(null);
@@ -105,7 +149,7 @@ export function TeamActions({ reg, admin, reload }) {
   };
   const check = async () => {
     const answer = await send('check-payment');
-    if (answer) setResult(answer.paid ? 'Paid' : 'The portal shows no payment yet.');
+    if (answer) setResult(answer.paid ? 'Paid' : answer.placedIn ? `They paid for ${answer.placedIn}, so they now have a place there.` : answer.paidFor ? `They paid for ${answer.paidFor} instead. See Problems.` : answer.processing ? 'The portal is still processing their payment.' : 'The portal shows no payment yet.');
   };
   const active = reg.status === 'pending' || reg.status === 'confirmed';
   return (
@@ -113,6 +157,8 @@ export function TeamActions({ reg, admin, reload }) {
       {reg.canAdvance && <button className="link" disabled={busy} onClick={() => window.confirm(`Move ${name} to the next round and email them?`) && send('advance')}>Qualify for next round</button>}
       {(reg.status === 'pending' || reg.status === 'expired') && <button className="link" disabled={busy} onClick={check}>Check the portal</button>}
       {result && <span role="status">{result}</span>}
+      {reg.canGoBack && <button className="link" disabled={busy} onClick={() => window.confirm(`Move ${name} back to the round before, and email them a correction?`) && send('back')}>Move back a round</button>}
+      {admin && reg.canChange && <ChangeEvent reg={reg} name={name} onDone={reload} />}
       {admin && reg.status === 'pending' && <RecordPayment reg={reg} onDone={reload} />}
       {active && (admin || reg.status === 'pending') && <button className="link" disabled={busy} onClick={remove}>Remove team</button>}
       <Problem error={error} />
@@ -159,11 +205,20 @@ function QualifyList({ event, reload }) {
     setAnswer({ ...(await post(`/staff/events/${event.slug}/qualify`, { rows, stage, preview })), preview });
     if (!preview) await reload();
   });
+  const finish = () => run(async () => {
+    const path = `/staff/events/${event.slug}/finish-round`;
+    const { teams } = await post(path, { stage, preview: true });
+    if (!teams) return setTold('No teams are left in this round to tell.');
+    if (!window.confirm(`Email ${teams} ${teams === 1 ? 'team' : 'teams'} that they did not go on from ${event.stages[stage].name}?`)) return;
+    setTold(`${(await post(path, { stage })).teams} told.`);
+    await reload();
+  });
+  const [told, setTold] = useState(null);
   const ready = answer?.preview ? answer.results.filter((r) => r.state === 'ready').length : 0;
   const change = (set) => (e) => { set(e.target.value); setAnswer(null); };
   return (
     <details className="settings">
-      <summary>Qualify a list of teams</summary>
+      <summary>Results of a round</summary>
       <form onSubmit={(e) => { e.preventDefault(); send(true); }}>
         {event.stages.length > 2 && (
           <label className="field"><span>Moving on from</span><select value={stage} onChange={(e) => { setStage(Number(e.target.value)); setAnswer(null); }}>{event.stages.slice(0, -1).map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}</select></label>
@@ -180,6 +235,9 @@ function QualifyList({ event, reload }) {
             {answer.preview && ready > 0 && <button type="button" className="button" disabled={busy} onClick={() => window.confirm(`Move ${ready} ${ready === 1 ? 'team' : 'teams'} to ${answer.round} and email them?`) && send(false)}>Qualify {ready} {ready === 1 ? 'team' : 'teams'}</button>}
           </>
         )}
+        <p>When every team that is going on has been qualified, tell the others.</p>
+        <button type="button" className="button quiet" disabled={busy} onClick={finish}>Email the teams that did not go on</button>
+        {told && <span role="status">{told}</span>}
       </form>
     </details>
   );
@@ -199,6 +257,7 @@ function TeamRow({ reg, admin, reload }) {
 export default function StaffEvent() {
   const { slug } = useParams();
   const { user } = useSession();
+  const [round, setRound] = useState('');
   const events = useLoad('/staff/events');
   const teams = useLoad(`/staff/events/${encodeURIComponent(slug)}/registrations`);
   const event = events.data?.events.find((e) => e.slug === slug);
@@ -207,7 +266,9 @@ export default function StaffEvent() {
   const reload = () => Promise.all([events.reload(), teams.reload()]);
   if (error) return <div className="wrap"><Problem error={error} retry={reload} /></div>;
   if (!event || !teams.data) return <Loading />;
-  const list = teams.data.registrations;
+  const all = teams.data.registrations;
+  const inRound = (i) => all.filter((r) => r.stage === i);
+  const list = round === '' ? all : inRound(Number(round));
   return (
     <div className="wrap staff">
       <p><Link to="/staff">All your events</Link></p>
@@ -219,7 +280,10 @@ export default function StaffEvent() {
       </div>
       {user.role === 'admin' && <Settings event={event} reload={events.reload} />}
       {event.stages.length > 1 && <QualifyList event={event} reload={reload} />}
-      {list.length === 0 ? <p>No teams have registered yet.</p> : (
+      {event.stages.length > 1 && (
+        <div className="admin-filters"><select aria-label="Round" value={round} onChange={(e) => setRound(e.target.value)}><option value="">All rounds ({all.length} teams)</option>{event.stages.map((s, i) => <option key={s.name} value={i}>{s.name} ({inRound(i).length})</option>)}</select></div>
+      )}
+      {list.length === 0 ? <p>{all.length ? 'No teams are in this round.' : 'No teams have registered yet.'}</p> : (
         <div className="table-scroll" tabIndex="0" role="region" aria-label="Teams">
           <table>
             <thead><tr><th>Team</th><th>Members</th><th>Payment</th><th /></tr></thead>

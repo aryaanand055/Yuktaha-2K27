@@ -2,7 +2,9 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import { config } from './config.js';
 import { mongoose } from './db.js';
-import { errorHandler, HttpError } from './http.js';
+import { recordFault } from './faults.js';
+import { body, errorHandler, HttpError, limit } from './http.js';
+import { browserError } from './schemas.js';
 import { redis } from './redis.js';
 import { auth } from './routes/auth.js';
 import { events } from './routes/events.js';
@@ -36,6 +38,14 @@ api.use((req, _res, next) => {
 api.use((_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
+});
+// Errors in people's browsers would otherwise never reach us.
+api.post('/errors', async (req, res) => {
+  await limit(`errors:${req.ip}`, 10, 3600);
+  await limit('errors:all', 300, 3600);
+  const { page, ...err } = body(browserError, req);
+  await recordFault(`browser: ${page.replace(/^\/events\/[^/]+/, '/events/:event').replace(/^\/staff\/(events|check-in)\/[^/]+/, '/staff/$1/:event')}`, err);
+  res.status(204).end();
 });
 api.use('/auth', auth);
 api.use('/events', events);

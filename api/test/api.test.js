@@ -23,7 +23,7 @@ process.env.EMS_WEBHOOK_SECRET = 'webhook secret for the tests only';
 process.env.SITE_URL = 'http://site.test';
 
 const { app } = await import('../src/app.js');
-const { Audit, College, connectDb, Event, Hook, Issue, mongoose, Payment, PortalEntry, Receipt, Registration, User } = await import('../src/db.js');
+const { Audit, College, connectDb, Event, Fault, Hook, Issue, mongoose, Payment, PortalEntry, Receipt, Registration, User } = await import('../src/db.js');
 const { passCode, purgeUnconfirmed } = await import('../src/auth.js');
 const { redis } = await import('../src/redis.js');
 const { closeQueue, getQueue } = await import('../src/queue.js');
@@ -86,7 +86,7 @@ beforeEach(async () => {
   portal.processing.clear();
   portal.who.clear();
   portal.down = false;
-  await Promise.all([User, College, Event, PortalEntry, Registration, Payment, Audit, Hook, Issue, Receipt].map((m) => m.deleteMany({})));
+  await Promise.all([User, College, Event, Fault, PortalEntry, Registration, Payment, Audit, Hook, Issue, Receipt].map((m) => m.deleteMany({})));
   await redis.flushdb();
 });
 after(async () => {
@@ -677,29 +677,131 @@ const asAdmin = async () => {
 };
 const payId = (event) => event.stages[0].paymentId;
 
-test('a payment for the wrong event is noticed, and an admin can use it or refuse it', async () => {
-  const run = await asAdmin();
-  const [meant, paidFor] = [await makeEvent(), await makeEvent()];
-  const a = await account();
-  const { id } = (await join(meant, a)).json.registration;
-  portal.paid.set(a.phone, [payId(paidFor)]);
-  portal.processing.set(a.phone, [payId(meant)]);
-  const check = await call('POST', `/api/me/registrations/${id}/check-payment`, {}, a.cookie);
-  assert.deepEqual([check.json.paid, check.json.processing, check.json.paidFor], [false, true, paidFor.title]);
+test('paying for another event enters the team there, says so and sends the right email', async () => {
+  const [chosen, bought] = [await makeEvent(), await makeEvent()];
+  const [a, b] = [await account(), await account()];
+  const { id } = (await join(chosen, a, [details(b)])).json.registration;
+  portal.paid.set(a.phone, [payId(bought)]);
+  const checks = await Promise.all([1, 2].map(() => call('POST', `/api/me/registrations/${id}/check-payment`, {}, a.cookie)));
+  assert.ok(checks.every((c) => c.json.paid === false) && checks.some((c) => c.json.placedIn === bought.title));
   await sweepPending();
-  const [issue, ...more] = (await run('GET', 'issues')).json.rows;
-  assert.equal(more.length, 0);
-  assert.deepEqual([issue.kind, issue.person.email, issue.teams[0].id], ['wrong-event', a.email, id]);
+  const mine = (await call('GET', '/api/me', undefined, a.cookie)).json.registrations;
+  const at = (e) => mine.find((r) => r.event.slug === e.slug);
+  assert.equal(mine.length, 2);
+  assert.deepEqual([at(bought).status, at(bought).paidInsteadOf, at(bought).members.length, at(chosen).status], ['confirmed', chosen.title, 2, 'pending']);
+  assert.deepEqual(await mailed('paidInstead', a.email), { name: a.name, event: bought.title, chosen: chosen.title });
+  assert.equal(await mailed('confirmed', a.email), undefined);
+  assert.equal((await mailed('invite', b.email)).event, bought.title);
+  assert.deepEqual([await seats(chosen), await seats(bought)], [2, 2]);
+  assert.equal(await Payment.countDocuments(), 1);
+  assert.equal(await Issue.countDocuments(), 0);
+});
 
+test('a wrong payment that cannot be placed safely goes to an admin', async () => {
+  const run = await asAdmin();
+  const [chosen, full, odd] = [await makeEvent(), await makeEvent({ capacity: 1, seatsTaken: 1 }), await makeEvent()];
+  const [a, b] = [await account(), await account()];
+  const { id } = (await join(chosen, a)).json.registration;
+  await join(chosen, b);
+  portal.paid.set(a.phone, [payId(full)]);
+  portal.processing.set(a.phone, [payId(chosen)]);
+  portal.paid.set(b.phone, [payId(odd)]);
+  portal.who.set(b.phone, { Name: 'Quite Different', Email: 'other@example.com' });
+  const check = await call('POST', `/api/me/registrations/${id}/check-payment`, {}, a.cookie);
+  assert.deepEqual([check.json.processing, check.json.paidFor, check.json.placedIn], [true, full.title, undefined]);
+  await sweepPending();
+  assert.equal(await Registration.countDocuments(), 2);
+  const issues = (await run('GET', 'issues')).json.rows;
+  assert.equal(issues.length, 2);
+  const issue = issues.find((i) => i.phone === a.phone);
+  assert.deepEqual([issue.kind, issue.person.email, issue.teams[0].id, issue.canRegister], ['wrong-event', a.email, id, true]);
   await Issue.updateOne({ _id: issue._id }, { amount: 100 });
   assert.equal((await run('POST', 'issues/place', { id: issue._id, registration: id })).json.error, 'short');
   await Issue.updateOne({ _id: issue._id }, { amount: 350 });
   assert.equal((await run('POST', 'issues/place', { id: issue._id, registration: id })).json.status, 'confirmed');
   assert.equal((await Issue.findById(issue._id)).open, false);
-  // The same payment cannot also buy a place in the event it was made for.
-  await join(paidFor, a);
+  assert.equal(await mailed('paidInstead', a.email), undefined);
+});
+
+test('an admin can change a paid team to an event with the same price, and only that', async () => {
+  const admin = await account({ role: 'admin' });
+  const [chosen, bought, third, dear, full] = [await makeEvent(), await makeEvent(), await makeEvent(), await makeEvent({ stages: [{ name: 'Entry', fee: 900, paymentId: 31 }] }), await makeEvent({ capacity: 1 })];
+  const [a, b] = [await account(), await account()];
+  const { id } = (await join(chosen, a, [details(b)])).json.registration;
+  await act(b, id, 'approve');
+  portal.paid.set(a.phone, [payId(bought)]);
   await sweepPending();
-  assert.equal(await Registration.countDocuments({ status: 'confirmed' }), 1);
+  const paid = async () => Registration.findOne({ status: 'confirmed' });
+  const change = async (event, who = admin) => call('POST', `/api/staff/registrations/${(await paid())._id}/change-event`, { event: event.slug, reason: 'paid for the wrong one' }, who.cookie);
+  assert.equal((await change(chosen, a)).status, 403);
+  const options = (await call('GET', `/api/staff/registrations/${(await paid())._id}/change-event`, undefined, admin.cookie)).json.events;
+  assert.deepEqual(options.map((o) => [o.slug, o.chosen, o.full]).sort(), [[chosen.slug, true, false], [third.slug, false, false], [full.slug, false, true]].sort());
+  assert.equal((await change(dear)).json.error, 'different-price');
+  assert.equal((await change(full)).json.error, 'full');
+
+  // The team waiting in the event they meant takes over the payment, with its approvals.
+  assert.equal((await change(chosen)).status, 200);
+  assert.deepEqual([String((await paid())._id), (await paid()).members[1].approvedAt instanceof Date], [id, true]);
+  assert.deepEqual([await seats(chosen), await seats(bought)], [2, 0]);
+  assert.deepEqual(await mailed('changedEvent', b.email), { name: b.name, from: bought.title, event: chosen.title });
+  // With no team waiting, the whole team moves.
+  assert.equal((await change(third)).status, 200);
+  assert.deepEqual([await seats(chosen), await seats(third)], [0, 2]);
+  assert.ok((await Payment.findOne()).event.equals(third._id));
+  // Later checks leave it alone.
+  await Promise.all([sweepPending(), recheckReleased(), recheckConfirmed()]);
+  assert.deepEqual([await Registration.countDocuments({ active: true }), await Issue.countDocuments()], [1, 0]);
+});
+
+test('an event can gain rounds, with their own dates, and cannot lose one in use', async () => {
+  const admin = await account({ role: 'admin' });
+  const event = await makeEvent({ stages: [{ name: 'Prelims', fee: 0 }] });
+  const [a, b, c] = [await account(), await account(), await account()];
+  const ids = [];
+  for (const p of [a, b, c]) ids.push((await join(event, p)).json.registration.id);
+  const send = (method, path, data) => call(method, `/api/staff/${path}`, data, admin.cookie);
+  const round = (name, more) => ({ name, fee: 0, feeUnit: 'team', paymentId: null, ...more });
+  const save = (...stages) => send('PATCH', `events/${event.slug}`, { stages });
+  const final = round('Final', { startsAt: '2027-02-20T10:00', endsAt: '2027-02-20T12:00', venue: 'Main hall' });
+  assert.equal((await save(round('Prelims'), round('prelims'))).status, 400);
+  assert.equal((await save(round('Prelims'), final)).status, 204);
+  assert.equal((await call('GET', `/api/events/${event.slug}`)).json.event.stages[1].date, 'Sat 20 Feb 2027');
+
+  const checkin = (p) => send('POST', 'checkin', { event: event.slug, code: p.user.yuktahaId });
+  assert.equal((await checkin(a)).json.round, 'Prelims');
+  const finish = (preview) => send('POST', `events/${event.slug}/finish-round`, { stage: 0, preview });
+  assert.equal((await finish(false)).json.error, 'nobody-qualified');
+  for (const id of ids.slice(0, 2)) await send('POST', `registrations/${id}/advance`);
+  assert.equal((await mailed('qualified', a.email)).when, 'Sat 20 Feb 2027, 10 am to 12 pm, Main hall');
+  assert.equal((await save(round('Prelims'))).json.error, 'round-in-use');
+
+  // A mistaken move is undone, attendance included.
+  assert.equal((await send('POST', `registrations/${ids[0]}/back`)).status, 204);
+  const reg = await Registration.findById(ids[0]);
+  assert.deepEqual([reg.stage, reg.attendance.length, Boolean(reg.members[0].checkedInAt)], [0, 0, true]);
+  await send('POST', `registrations/${ids[0]}/advance`);
+
+  assert.equal((await finish(true)).json.teams, 1);
+  assert.equal((await finish(false)).json.teams, 1);
+  assert.equal((await finish(false)).json.teams, 0);
+  assert.ok(await mailed('notSelected', c.email));
+  assert.equal((await checkin(c)).json.error, 'out');
+  const mine = async (p) => (await call('GET', '/api/me', undefined, p.cookie)).json.registrations[0];
+  assert.deepEqual((await mine(a)).rounds.map((r) => r.state), ['done', 'now']);
+  assert.deepEqual([(await mine(a)).event.venue, (await mine(c)).rounds[0].state], ['Main hall', 'out']);
+  assert.match((await send('GET', `events/${event.slug}/registrations.csv`)).text, /Came to earlier rounds/);
+});
+
+test('paying for the wrong round of the same event is noticed', async () => {
+  const run = await asAdmin();
+  const event = await makeEvent({ stages: [{ name: 'One', fee: 200, paymentId: 51 }, { name: 'Two', fee: 200, paymentId: 52 }] });
+  const a = await account();
+  const { id } = (await join(event, a)).json.registration;
+  portal.paid.set(a.phone, [52]);
+  await sweepPending();
+  const [issue] = (await run('GET', 'issues')).json.rows;
+  assert.deepEqual([issue.canRegister, issue.teams[0].id], [false, id]);
+  assert.equal((await run('POST', 'issues/place', { id: issue._id, registration: id })).json.status, 'confirmed');
 });
 
 test('someone who paid without registering is given a place, even in a full event', async () => {
@@ -853,4 +955,26 @@ test('test emails go to the admin who asked, and the portal lookup explains each
   portal.paid.set(a.phone, [payId(event), 31337]);
   const { entries } = (await run('GET', `people/${a.user.yuktahaId}/portal`)).json;
   assert.deepEqual(entries.map((e) => [e.name, e.here]), [[event.title, 'not registered'], ['Entry 31337', 'no event uses this ID']]);
+});
+
+test('errors are written down once each, without personal details, and closed with a cause and a fix', async () => {
+  const run = await asAdmin();
+  const send = (message, page = '/me') => call('POST', '/api/errors', { message, page });
+  assert.equal((await send('Failed for asha@example.com, 9876543210, row 12')).status, 204);
+  await send('Failed for asha@example.com, 9876543210, row 13');
+  assert.equal((await send('x', 'https://elsewhere.test')).status, 400);
+  const list = async () => (await run('GET', 'faults')).json;
+  const [fault, ...rest] = (await list()).open;
+  assert.deepEqual([rest.length, fault.count, fault.message], [0, 2, 'Failed for <email>, <phone>, row 13']);
+  assert.equal((await run('POST', 'faults/close', { id: fault._id, cause: '', fix: 'x' })).status, 400);
+  assert.equal((await run('POST', 'faults/close', { id: fault._id, cause: 'A typing mistake', fix: 'Corrected it' })).status, 204);
+  assert.equal((await list()).closed[0].cause, 'A typing mistake');
+  // If it comes back, it opens again and keeps its history.
+  await send('Failed for asha@example.com, 9876543210, row 14');
+  const [again] = (await list()).open;
+  assert.deepEqual([again.count, again.history[0].fix, again.cause], [3, 'Corrected it', undefined]);
+  assert.match((await run('GET', 'problem-log.csv')).text, /Closed, came back.*A typing mistake/);
+  for (let i = 0; i < 5; i++) await send(`other ${i}`);
+  assert.equal((await send('one more')).status, 204);
+  assert.equal((await send('too many')).status, 429);
 });

@@ -62,9 +62,10 @@ export const eventPatch = z
     venue: z.string().trim().max(120),
     capacity: z.number({ error: 'Enter the number of seats.' }).int().min(1, 'Seats must be 1 or more.').max(100000),
     stages: z
-      .array(z.object({ name: text('a name for each round', 1, 40), fee: z.number({ error: 'Enter the fee.' }).min(0).max(100000), feeUnit: z.enum(['team', 'person']), paymentId: z.number().int().positive().nullable() }))
+      .array(z.object({ startsAt: indianTime.optional(), endsAt: indianTime.optional(), venue: z.string().trim().max(120).optional(), name: text('a name for each round', 1, 40), fee: z.number({ error: 'Enter the fee.' }).min(0).max(100000), feeUnit: z.enum(['team', 'person']), paymentId: z.number().int().positive().nullable() }))
       .min(1)
-      .max(5),
+      .max(5, 'An event can have up to 5 rounds.')
+      .refine((list) => new Set(list.map((s) => s.name.toLowerCase())).size === list.length, 'Give each round a different name.'),
   })
   .partial();
 
@@ -88,7 +89,12 @@ export const portalEntries = z.object({ entries: z.array(z.object({ id: z.number
 export const paymentIds = z.object({ set: z.array(z.object({ slug, stage: z.number().int().min(0).max(4), paymentId: z.number({ error: 'Enter a portal ID.' }).int().positive().nullable() })).min(1).max(300) });
 export const place = z.object({ id: z.string().min(1).max(200), registration: z.string().regex(/^[a-f\d]{24}$/).optional() });
 export const issueId = z.object({ id: z.string().min(1).max(200) });
+export const closeFault = z.object({ id: z.string().max(40), cause: text('what caused it', 3, 1000), fix: text('how it was fixed', 3, 1000) });
+// An error in someone's browser. Kept short, because anyone can send one.
+export const browserError = z.object({ message: z.string().trim().min(1).max(300), stack: z.string().max(3000).default(''), page: z.string().max(200).regex(/^\/[\w/-]*$/) });
 export const mergeColleges = z.object({ names: z.array(z.string().max(200)).min(1).max(100), name: text('the college’s name', 2, 160) });
+export const changeEvent = z.object({ event: slug, reason: text('a reason', 3, 200) });
+export const finishRound = z.object({ stage: z.number().int().min(0).max(4), preview: z.boolean().default(false) });
 export const assign = z.object({ set: z.array(z.object({ slug, email })).min(1).max(300) });
 export const qualify = z.object({
   preview: z.boolean().default(false),

@@ -286,3 +286,9 @@ td.row-actions .link { text-align: left; }
 .merge { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: end; }
 .merge .field { flex: 1 1 320px; }
 .id-box { width: 7rem; }
+.checks pre { overflow-x: auto; max-height: 16rem; padding: 0.8rem; background: #fff; font-size: 0.8rem; }
+.rounds { list-style: none; padding: 0; margin: 0.6rem 0; display: grid; gap: 0.3rem; }
+.rounds li { padding-left: 0.8rem; border-left: 3px solid var(--line); }
+.rounds li.done, .rounds li.now { border-color: var(--teal); }
+.rounds li.out { border-color: var(--red); }
+.rounds small { display: block; }

@@ -1,6 +1,8 @@
 import { Worker } from 'bullmq';
 import { purgeUnconfirmed } from './auth.js';
 import { connectDb, mongoose } from './db.js';
+import { HttpError } from './http.js';
+import { recordFault } from './faults.js';
 import { sendMail } from './mail.js';
 import { closeQueue, getQueue, QUEUE } from './queue.js';
 import { queueConnection, redis } from './redis.js';
@@ -33,7 +35,11 @@ const handlers = {
 };
 const connection = queueConnection();
 const worker = new Worker(QUEUE, (job) => handlers[job.name](job), { connection, concurrency: 5 });
-worker.on('failed', (job, err) => console.error(`job ${job?.name} failed:`, err.message));
+worker.on('failed', (job, err) => {
+  console.error(`job ${job?.name} failed:`, err.message);
+  // A webhook call is tried again until the portal agrees, and has its own list of problems.
+  if (job?.name !== 'hook' && !(err instanceof HttpError)) recordFault(`worker: ${job?.name}${job?.data?.template ? ` ${job.data.template}` : ''}`, err);
+});
 worker.on('error', (err) => console.error('worker:', err.message));
 console.log('worker ready');
 

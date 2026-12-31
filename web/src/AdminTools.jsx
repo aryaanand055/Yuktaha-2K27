@@ -24,7 +24,7 @@ export function Checks() {
     const { to, count: n } = await post('/staff/admin/test-emails');
     setSaid(`${n} test emails are on their way to ${to}. If they do not arrive, look here again in a few minutes.`);
   });
-  const uneven = d.events.filter((e) => e.confirmed || e.unpaid || e.payments || e.receipts);
+  const uneven = d.events.filter((e) => e.confirmed || e.unpaid || e.payments || e.receipts || e.byHand);
   return (
     <>
       <p>{bad.length ? `${bad.length} of ${d.checks.length} checks found something.` : 'Every check passed.'} {d.issues > 0 && <Link to="/admin/problems">{d.issues === 1 ? '1 payment problem is' : `${count(d.issues)} payment problems are`} open</Link>}</p>
@@ -51,16 +51,17 @@ export function Checks() {
       </ul>
       <section>
         <h2>Registered and paid, by event</h2>
-        <p>Payments here should equal receipts in the portal’s report, apart from payments recorded by hand. {d.receipts === 0 && <>No report has been imported yet. <Link to="/admin/payments">Import one</Link></>}</p>
+        <p>Portal payments here should equal the receipts in the portal’s report. Each is counted under the event it was paid for, even if the team has changed event since. {d.receipts === 0 && <>No report has been imported yet. <Link to="/admin/payments">Import one</Link></>}</p>
         {uneven.length === 0 ? <p>No teams have registered yet.</p> : (
           <Scroll label="Registered and paid">
-            <thead><tr><th>Event</th><th className="num">Paid or free teams</th><th className="num">Unpaid teams</th><th className="num">Payments here</th><th className="num">Receipts in the report</th></tr></thead>
+            <thead><tr><th>Event</th><th className="num">Paid or free teams</th><th className="num">Unpaid teams</th><th className="num">Portal payments here</th><th className="num">Receipts in the report</th><th className="num">Recorded by hand</th><th>Changed event after paying</th></tr></thead>
             <tbody>
-              {uneven.toSorted((a, b) => Math.abs(b.payments - b.receipts) - Math.abs(a.payments - a.receipts)).map((e) => (
+              {uneven.toSorted((a, b) => Math.abs(b.amount - b.receiptAmount) - Math.abs(a.amount - a.receiptAmount)).map((e) => (
                 <tr key={e.slug}>
                   <td><Link to={`/admin/registrations?event=${e.slug}`}>{e.title}</Link></td>
-                  <td className="num">{count(e.confirmed)}</td><td className="num">{count(e.unpaid)}</td><td className="num">{count(e.payments)}</td>
-                  <td className="num">{count(e.receipts)}{d.receipts > 0 && e.receipts !== e.payments && <><br /><small className="wait">{count(Math.abs(e.receipts - e.payments))} {e.receipts > e.payments ? 'more' : 'fewer'}</small></>}</td>
+                  <td className="num">{count(e.confirmed)}</td><td className="num">{count(e.unpaid)}</td><td className="num">{count(e.payments)}<br /><small>₹{count(e.amount)}</small></td>
+                  <td className="num">{count(e.receipts)}<br /><small>₹{count(e.receiptAmount)}</small>{d.receipts > 0 && (e.receipts !== e.payments ? <><br /><small className="wait">{count(Math.abs(e.receipts - e.payments))} {e.receipts > e.payments ? 'more' : 'fewer'}</small></> : e.receiptAmount !== e.amount && <><br /><small className="wait">₹{count(Math.abs(e.receiptAmount - e.amount))} {e.receiptAmount > e.amount ? 'more' : 'less'}</small></>)}</td>
+                  <td className="num">{count(e.byHand)}</td><td>{[e.movedOut && `${count(e.movedOut)} left`, e.movedIn && `${count(e.movedIn)} joined`].filter(Boolean).join(', ')}</td>
                 </tr>
               ))}
             </tbody>
@@ -287,7 +288,7 @@ export function PortalLookup({ id }) {
       {found ? (
         <ul className="plain-list">
           {found.entries.length === 0 && <li>The portal shows no payments from this phone number.</li>}
-          {found.entries.map((e) => <li key={`${e.id}${e.state}`}>{e.name}: {e.state === 'paid' ? 'paid' : 'payment still processing'}, <span className={heres[e.here]}>{e.here}</span></li>)}
+          {found.entries.map((e) => <li key={`${e.id}${e.state}`}>{e.name}: {e.state === 'paid' ? 'paid' : 'payment still processing'}, <span className={heres[e.here]}>{e.here}{e.usedFor && ` in ${e.usedFor}`}</span></li>)}
         </ul>
       ) : <button className="link" disabled={busy} onClick={look}>{busy ? 'Asking…' : 'Check payments'}</button>}
       <Problem error={error} />

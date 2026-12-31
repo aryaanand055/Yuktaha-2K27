@@ -3,7 +3,7 @@ import { audit } from '../audit.js';
 import { runChecks } from '../checks.js';
 import { collegeReport, mergeColleges } from '../colleges.js';
 import { csv } from '../csv.js';
-import { Event, Fault, Issue, PortalEntry, Registration, User } from '../db.js';
+import { Event, Fault, Issue, Payment, PortalEntry, Registration, User } from '../db.js';
 import { askPortal, emsReady } from '../ems.js';
 import { body, HttpError, limit } from '../http.js';
 import { templateNames } from '../mail.js';
@@ -170,13 +170,16 @@ tools.get('/people/:id/portal', async (req, res) => {
   } catch {
     throw new HttpError(503, 'portal-down', 'The payment portal is not answering. Try again later.');
   }
-  const [all, names, regs] = await Promise.all([Event.find().lean(), PortalEntry.find().lean(), Registration.find({ 'members.0.phone': user.phone, status: { $ne: 'cancelled' } }).lean()]);
+  const [all, names, payments, regs] = await Promise.all([Event.find().lean(), PortalEntry.find().lean(), Payment.find({ emsKey: { $in: [...portal.paid].map((id) => `${user.phone}:${id}`) } }).lean(), Registration.find({ 'members.0.phone': user.phone, status: { $ne: 'cancelled' } }).lean()]);
   const describe = (id, state) => {
     const event = all.find((e) => e.stages.some((s) => s.paymentId === id));
     const stage = event?.stages.findIndex((s) => s.paymentId === id);
     const reg = event && regs.find((r) => String(r.event) === String(event._id));
-    const here = !event ? 'no event uses this ID' : !reg ? 'not registered' : reg.stage > stage || reg.status === 'confirmed' ? 'confirmed' : 'not confirmed yet';
-    return { id, name: event?.title ?? names.find((n) => n._id === id)?.name ?? `Entry ${id}`, state, here };
+    // The team may have moved to another event since, and taken this payment along.
+    const used = payments.find((p) => p.emsKey === `${user.phone}:${id}`);
+    const usedFor = used && !(event && used.event.equals(event._id)) ? all.find((e) => e._id.equals(used.event))?.title : undefined;
+    const here = usedFor ? 'confirmed' : !event ? 'no event uses this ID' : !reg ? 'not registered' : reg.stage > stage || reg.status === 'confirmed' ? 'confirmed' : 'not confirmed yet';
+    return { id, name: event?.title ?? names.find((n) => n._id === id)?.name ?? `Entry ${id}`, state, here, usedFor };
   };
   res.json({ known: portal.known, name: portal.name, email: portal.email, entries: [...[...portal.paid].map((id) => describe(id, 'paid')), ...[...portal.processing].map((id) => describe(id, 'processing'))] });
 });

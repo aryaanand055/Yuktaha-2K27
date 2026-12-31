@@ -62,7 +62,7 @@ export async function refuseSharedIds(changes) {
 export async function refuseUsedIds(event, stages) {
   for (const [i, old] of event.stages.entries()) {
     if (!old.paymentId || stages[i]?.paymentId === old.paymentId) continue;
-    const used = await Payment.countDocuments({ event: event._id, stage: i, emsKey: { $regex: `:${old.paymentId}$` } });
+    const used = await Payment.countDocuments({ emsKey: { $regex: `:${old.paymentId}$` } });
     if (used) throw new HttpError(409, 'payment-id-used', `${used} ${used === 1 ? 'payment has' : 'payments have'} already come in for ${event.title} under portal ID ${old.paymentId}, so it cannot be changed.`);
   }
 }

@@ -67,10 +67,12 @@ staff.get('/events/:slug/registrations', async (req, res) => {
 
 staff.get('/events/:slug/registrations.csv', async (req, res) => {
   const event = await managedEvent(req, req.params.slug);
-  const lines = [['Team', 'Status', 'Round', 'Team fee', 'Name', 'Email', 'Phone', 'College', 'Approved', 'Checked in', 'Came to earlier rounds', 'Note']];
+  const lines = [['Team', 'Status', 'Round', 'Team fee', 'Name', 'Email', 'Phone', 'College', 'Approved', 'Checked in', 'Came to earlier rounds', 'Note', 'Paid under another event']];
+  // Someone comparing this list with the portal's needs to know where the money of a moved team is.
+  const elsewhere = new Map((await Payment.find({ event: event._id, 'bought.event': { $ne: event._id } }).populate('bought.event', 'title').lean()).map((p) => [String(p.registration), p.bought?.event?.title]));
   for (const r of await rows(event)) {
     // The fee goes on the leader's row only, so that adding up the column gives the right total.
-    for (const [i, m] of r.members.entries()) lines.push([r.teamName, r.status, event.stages[r.stage]?.name, i ? '' : amountDue(event, r), m.name, m.email, m.phone, m.college, m.approvedAt ? 'Yes' : 'No', m.checkedInAt?.toISOString(), (r.attendance ?? []).filter((a) => a.members.some((x) => x.email === m.email)).map((a) => event.stages[a.stage]?.name).join(', '), i ? '' : r.note]);
+    for (const [i, m] of r.members.entries()) lines.push([r.teamName, r.status, event.stages[r.stage]?.name, i ? '' : amountDue(event, r), m.name, m.email, m.phone, m.college, m.approvedAt ? 'Yes' : 'No', m.checkedInAt?.toISOString(), (r.attendance ?? []).filter((a) => a.members.some((x) => x.email === m.email)).map((a) => event.stages[a.stage]?.name).join(', '), i ? '' : r.note, i ? '' : elsewhere.get(String(r._id))]);
   }
   await audit(req, 'export', event.slug, { people: lines.length - 1 });
   csv(res, event.slug, lines);
@@ -174,8 +176,8 @@ staff.get('/registrations/:id/change-event', admin, async (req, res) => {
 staff.post('/registrations/:id/change-event', admin, async (req, res) => {
   const { event: slug, reason } = body(schema.changeEvent, req);
   const reg = await managedRegistration(req);
-  const { target, team } = await changeEvent(reg, slug);
-  await audit(req, 'change event', teamName(reg), { to: target.slug, team: String(team._id), reason });
+  const { target, team } = await changeEvent(reg, slug, { reason, by: req.user.email });
+  await audit(req, 'change event', teamName(reg), { from: reg.event.slug, to: target.slug, team: String(team._id), reason });
   res.json({ event: target.title });
 });
 

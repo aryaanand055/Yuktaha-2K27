@@ -6,7 +6,7 @@ import { recordFault } from './faults.js';
 import { sendMail } from './mail.js';
 import { closeQueue, getQueue, QUEUE } from './queue.js';
 import { queueConnection, redis } from './redis.js';
-import { checkRegistration, processHook, recheckConfirmed, recheckReleased, sweepPending } from './payments.js';
+import { checkRegistration, processHook, recheckConfirmed, recheckReleased, repairPaymentEvents, sweepPending } from './payments.js';
 import { repairSeats } from './registrations.js';
 
 await connectDb();
@@ -31,6 +31,8 @@ const handlers = {
   'repair-seats': async () => {
     const n = await repairSeats();
     if (n) console.warn(`repaired seat counts on ${n} events`);
+    const moved = await repairPaymentEvents();
+    if (moved) console.warn(`put ${moved} payments back with their teams`);
   },
 };
 const connection = queueConnection();

@@ -34,7 +34,7 @@ export async function changeOptions(reg) {
   });
 }
 
-export async function changeEvent(reg, slug) {
+export async function changeEvent(reg, slug, { reason, by } = {}) {
   const from = reg.event;
   const target = await Event.findOne({ slug });
   if (!target || target._id.equals(from._id)) throw new HttpError(400, 'invalid', 'Choose another event.', { field: 'event' });
@@ -42,7 +42,8 @@ export async function changeEvent(reg, slug) {
   const [waiting] = await waitingIn(reg, [target._id]);
   const team = teamFor(target, reg, waiting, amount);
   if (!team) throw new HttpError(409, 'different-price', `This team cannot move to ${target.title}. The team size and the price, ₹${amount}, must be the same.`);
-  const moved = team === reg ? await moveTeam(reg, from, target) : await movePayment(reg, from, target, team);
+  const move = { from: from.title, to: target.title, reason, by, at: new Date() };
+  const moved = team === reg ? await moveTeam(reg, from, target, move) : await movePayment(reg, from, target, team, move);
   // Anyone who has not approved yet gets an invitation to the new event instead.
   await Promise.all(moved.members.map((m) => (m.approvedAt ? notify('changedEvent', m.email, { name: m.name, from: from.title, event: target.title }) : invite(target, moved, m))));
   return { target, team: moved };
@@ -50,7 +51,7 @@ export async function changeEvent(reg, slug) {
 
 const full = (event) => new HttpError(409, 'full', `${event.title} does not have enough seats left. Raise its number of seats first if you want to let them in.`);
 
-async function moveTeam(reg, from, target) {
+async function moveTeam(reg, from, target, move) {
   if (!(await changeSeats(target._id, reg.size, roomFor(reg.size))).modifiedCount) throw full(target);
   let moved;
   try {
@@ -68,16 +69,16 @@ async function moveTeam(reg, from, target) {
     await changeSeats(target._id, -reg.size);
     throw new HttpError(409, 'changed', 'This team has just changed. Reload the page and try again.');
   }
-  await Payment.updateOne({ registration: reg._id, stage: 0 }, { $set: { event: target._id, note: `Moved from ${from.title}` } });
+  await Payment.updateOne({ registration: reg._id, stage: 0 }, { $set: { event: target._id }, $push: { moves: move } });
   await changeSeats(from._id, -reg.size);
   return moved;
 }
 
 // They already have an unpaid team in the event they meant, so that team gets the payment and this one is closed.
-async function movePayment(reg, from, target, team) {
+async function movePayment(reg, from, target, team, move) {
   const back = !team.active;
   if (back && !(await changeSeats(target._id, team.size, roomFor(team.size))).modifiedCount) throw full(target);
-  const payment = await Payment.findOneAndUpdate({ registration: reg._id, stage: 0 }, { $set: { registration: team._id, event: target._id, note: `Moved from ${from.title}` } });
+  const payment = await Payment.findOneAndUpdate({ registration: reg._id, stage: 0 }, { $set: { registration: team._id, event: target._id }, $push: { moves: move } });
   let moved;
   try {
     moved = await Registration.findOneAndUpdate(
@@ -89,7 +90,7 @@ async function movePayment(reg, from, target, team) {
     if (err.code !== DUPLICATE) throw err;
   }
   if (!moved) {
-    if (payment) await Payment.updateOne({ _id: payment._id }, { $set: { registration: reg._id, event: from._id }, $unset: { note: 1 } });
+    if (payment) await Payment.updateOne({ _id: payment._id }, { $set: { registration: reg._id, event: from._id }, $pop: { moves: 1 } });
     if (back) await changeSeats(target._id, -team.size);
     throw new HttpError(409, 'changed', 'Their team in the other event has just changed. Reload the page and try again.');
   }

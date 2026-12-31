@@ -11,7 +11,7 @@ export async function runChecks() {
   const [events, regs, payments, receipts, staff, ids, reader, failed, sweep, entries, issues, faults] = await Promise.all([
     Event.find().sort({ order: 1 }).lean(),
     Registration.find({}, { event: 1, teamName: 1, 'members.name': 1, 'members.email': 1, 'members.phone': 1, size: 1, stage: 1, status: 1, active: 1 }).lean(),
-    Payment.find({}, { registration: 1, event: 1, stage: 1, amount: 1, emsKey: 1 }).lean(),
+    Payment.find({}, { registration: 1, event: 1, stage: 1, amount: 1, emsKey: 1, reference: 1, bought: 1 }).lean(),
     Receipt.find().lean(),
     User.find({ role: 'coordinator' }, { events: 1 }).lean(),
     paymentIdReport(),
@@ -25,8 +25,8 @@ export async function runChecks() {
   const byId = new Map(events.map((e) => [String(e._id), e]));
   const regById = new Map(regs.map((r) => [String(r._id), r]));
   const paid = new Set(payments.map((p) => `${p.registration}:${p.stage}`));
-  const table = new Map(events.map((e) => [e.slug, { slug: e.slug, title: e.title, confirmed: 0, unpaid: 0, payments: 0, receipts: 0, seats: 0 }]));
-  const found = { seats: [], size: [], unpaid: [], orphans: [], twice: [] };
+  const table = new Map(events.map((e) => [e.slug, { slug: e.slug, title: e.title, confirmed: 0, unpaid: 0, payments: 0, amount: 0, byHand: 0, movedIn: 0, movedOut: 0, receipts: 0, receiptAmount: 0, seats: 0 }]));
+  const found = { seats: [], size: [], unpaid: [], orphans: [], twice: [], misfiled: [] };
   const phones = new Map();
 
   for (const reg of regs) {
@@ -48,17 +48,29 @@ export async function runChecks() {
       else phones.set(key, m.name);
     }
   }
+  const receiptNumbers = new Set(receipts.map((r) => r._id.toUpperCase().replace(/\s+/g, '')));
   for (const p of payments) {
     const reg = regById.get(String(p.registration));
     const event = byId.get(String(p.event));
-    // Counted under what the portal calls it, so that a team moved to another event does not look like a mismatch.
-    const bought = p.emsKey ? events.find((e) => e.stages.some((s) => s.paymentId === Number(p.emsKey.split(':')[1]))) : undefined;
-    if (bought ?? event) table.get((bought ?? event).slug).payments++;
+    // Counted under what was paid for, as the portal's ledger has it, even if the team has moved to another event since.
+    const bought = byId.get(String(p.bought?.event));
+    const row = bought && table.get(bought.slug);
+    if (row && (p.emsKey || receiptNumbers.has(p.reference))) {
+      row.payments++;
+      row.amount += p.amount;
+    } else if (row) row.byHand++;
+    if (row && event && bought !== event) {
+      row.movedOut++;
+      table.get(event.slug).movedIn++;
+    }
+    if (reg?.active && String(reg.event) !== String(p.event)) found.misfiled.push({ text: `${nameOf(reg)}, ₹${p.amount}`, q: reg.members[0].phone });
     if (!reg?.active) found.orphans.push({ text: `${event?.title ?? 'A removed event'}: ₹${p.amount} from ${reg ? nameOf(reg) : 'a deleted team'}`, q: reg?.members[0].phone });
   }
   for (const r of receipts) {
     const event = reader(r.entry)?.event;
-    if (event) table.get(event.slug).receipts++;
+    if (!event) continue;
+    table.get(event.slug).receipts++;
+    table.get(event.slug).receiptAmount += r.amount;
   }
   for (const e of events) {
     const actual = table.get(e.slug).seats;
@@ -76,6 +88,7 @@ export async function runChecks() {
       check('size', 'Every team has an allowed size', found.size, 'The team limits changed after they registered, or their data is wrong.'),
       check('unpaid', 'Every paid team has a payment', found.unpaid, 'The fee may have been added after they entered. Otherwise, ask how they were confirmed.'),
       check('orphans', 'Every payment belongs to a current team', found.orphans, 'The team was removed after paying. Decide whether to refund them.'),
+      check('misfiled', 'Every payment moved with its team', found.misfiled, 'An event change was interrupted. This is corrected by itself every hour.'),
       check('twice', 'Nobody is in the same event twice', found.twice, 'One phone number appears twice in the event, under different email addresses.'),
       check('ids', 'Portal IDs are right', ids.rows.filter((r) => r.problem).map((r) => ({ text: `${r.title}${r.stageName ? `, ${r.stageName}` : ''}: ${r.problem}` })), entries ? 'Fix these under Portal IDs.' : 'Import the portal’s event list under Portal IDs.'),
       check('coordinators', 'Every event has a coordinator', events.filter((e) => !looked.has(e.slug)).map((e) => ({ text: e.title })), 'Assign them under Events and staff.'),

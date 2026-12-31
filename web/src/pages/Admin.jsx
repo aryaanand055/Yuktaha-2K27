@@ -121,13 +121,14 @@ function Overview() {
       </section>
       <section>
         <h2>Events</h2>
+        <p>Money is counted under the event it was paid for, as in the portal’s ledger, even if the team has changed event since.</p>
         <Table label="Events" head={['Event', 'Paid', 'Unpaid', 'Seats', 'Collected']}>
           {d.events.toSorted((a, b) => b.seatsTaken - a.seatsTaken).map((e) => (
             <tr key={e.slug}>
               <td><Link to={`/admin/registrations?event=${e.slug}`}>{e.title}</Link></td>
               <td className="num">{count(e.confirmed)}</td><td className="num">{count(e.pending)}</td>
               <td className="num"><span className="meter" aria-hidden="true"><span style={{ width: `${Math.min(100, (e.seatsTaken / e.capacity) * 100)}%` }} /></span>{count(e.seatsTaken)} of {count(e.capacity)}</td>
-              <td className="num">{money(e.collected)}</td>
+              <td className="num">{money(e.collected)}{e.movedOut > 0 && <><br /><small>{money(e.movedOut)} for teams now in other events</small></>}{e.movedIn > 0 && <><br /><small>and {money(e.movedIn)} paid under other events</small></>}</td>
             </tr>
           ))}
         </Table>
@@ -215,13 +216,13 @@ function Payments() {
       {!list.data ? <Waiting list={list} /> : (
         <>
           <p>{count(list.data.total)} {list.data.total === 1 ? 'payment' : 'payments'}, {money(list.data.amount)}. <a href={`/api/staff/admin/payments.csv?${list.params}`} download>Download as a spreadsheet</a></p>
-          <Table label="Payments" head={['Date', 'Event', 'Team', 'Amount', 'How']}>
+          <Table label="Payments" head={['Date', 'Paid for', 'Team', 'Amount', 'How']}>
             {list.data.rows.map((p) => (
               <tr key={p.id}>
-                <td>{when(p.at)}</td><td>{p.event}{p.stageName !== 'Entry' && <><br />{p.stageName}</>}</td>
+                <td>{when(p.at)}</td><td>{p.event}{p.stageName !== 'Entry' && <><br />{p.stageName}</>}{p.nowIn && <><br /><small>Team now in {p.nowIn}</small></>}</td>
                 <td>{p.teamName || p.leader}<br /><small>{p.leader}, {p.phone}{p.status === 'cancelled' && '. Team removed'}</small></td>
                 <td className="num">{money(p.amount)}</td>
-                <td>{p.method === 'ems' ? 'PSG portal' : <>{{ cash: 'Cash', upi: 'UPI', bank: 'Bank transfer' }[p.how]}, {p.reference}<br /><small>{[p.note, `recorded by ${p.recordedBy}`].filter(Boolean).join(', ')}</small></>}</td>
+                <td>{p.method === 'ems' ? <>PSG portal{p.receipt && <><br /><small>Receipt {p.receipt}</small></>}</> : <>{{ cash: 'Cash', upi: 'UPI', bank: 'Bank transfer' }[p.how]}, {p.reference}<br /><small>{[p.note, `recorded by ${p.recordedBy}`].filter(Boolean).join(', ')}</small></>}</td>
               </tr>
             ))}
           </Table>

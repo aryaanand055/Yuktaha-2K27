@@ -28,7 +28,7 @@ const { passCode, purgeUnconfirmed } = await import('../src/auth.js');
 const { redis } = await import('../src/redis.js');
 const { closeQueue, getQueue } = await import('../src/queue.js');
 const { repairSeats } = await import('../src/registrations.js');
-const { processHook, recheckConfirmed, recheckReleased, sweepPending } = await import('../src/payments.js');
+const { processHook, recheckConfirmed, recheckReleased, repairPaymentEvents, sweepPending } = await import('../src/payments.js');
 
 let base;
 let server;
@@ -751,6 +751,79 @@ test('an admin can change a paid team to an event with the same price, and only 
   // Later checks leave it alone.
   await Promise.all([sweepPending(), recheckReleased(), recheckConfirmed()]);
   assert.deepEqual([await Registration.countDocuments({ active: true }), await Issue.countDocuments()], [1, 0]);
+});
+
+test('after an event change, every report still agrees with the portal’s ledger', async () => {
+  const run = await asAdmin();
+  const [from, to] = [await makeEvent({ title: 'Paper Trail' }), await makeEvent({ title: 'Circuit Hunt' })];
+  const [a, b, c] = [await account(), await account(), await account()];
+  const confirmed = async (who) => (await Registration.findOne({ leader: who.user._id, status: 'confirmed' }))._id;
+  const change = async (who, event) => assert.equal((await run('POST', `../registrations/${await confirmed(who)}/change-event`, { event: event.slug, reason: 'wrong one' })).status, 200);
+  for (const p of [a, b, c]) {
+    await join(from, p);
+    portal.paid.set(p.phone, [payId(from)]);
+  }
+  await sweepPending();
+  await join(to, b);
+  await change(a, to); // the whole team moves
+  await change(b, to); // the payment moves to the team that was waiting
+  const at = '2099-01-01T10:00:00Z';
+  const receipt = (receiptNo, p, entry = from.title) => ({ receiptNo, name: p.name, phone: p.phone, email: p.email, entry, amount: 350, paidAt: at });
+  const send = async (rows) => {
+    await run('POST', 'receipts', { rows });
+    return (await run('POST', 'receipts/match', {})).json;
+  };
+  const ledger = [receipt('L1', a), receipt('L2', b), receipt('L3', c)];
+  assert.deepEqual(await send(ledger), { receipts: 3, matched: 3, problems: 0 });
+
+  // The money is under the event the portal has it under, and the teams under the event they are in.
+  const agrees = async () => {
+    const events = (await run('GET', 'overview')).json.events;
+    const pick = (e) => events.find((x) => x.slug === e.slug);
+    assert.deepEqual([pick(from).collected, pick(from).movedOut, pick(from).confirmed], [1050, 700, 1]);
+    assert.deepEqual([pick(to).collected, pick(to).movedIn, pick(to).confirmed], [0, 700, 2]);
+    const checks = (await run('GET', 'checks')).json;
+    const row = checks.events.find((x) => x.slug === from.slug);
+    assert.deepEqual([row.payments, row.receipts, row.amount, row.receiptAmount, row.movedOut], [3, 3, 1050, 1050, 2]);
+    assert.deepEqual(checks.checks.filter((x) => !x.ok && ['unpaid', 'orphans', 'misfiled', 'seats'].includes(x.id)), []);
+    assert.equal((await run('GET', `payments?event=${from.slug}`)).json.amount, 1050);
+    assert.equal((await run('GET', `payments?event=${to.slug}`)).json.amount, 0);
+  };
+  await agrees();
+  const mine = (await run('GET', 'payments?q=L1')).json.rows;
+  assert.deepEqual([mine.length, mine[0].event, mine[0].nowIn, mine[0].receipt, mine[0].moves.length], [1, from.title, to.title, 'L1', 1]);
+  const lookup = (await run('GET', `people/${a.user.yuktahaId}/portal`)).json.entries[0];
+  assert.deepEqual([lookup.here, lookup.usedFor], ['confirmed', to.title]);
+
+  // Neither the timers nor the same report again find anything new, and the portal ID stays locked although its teams left.
+  await Promise.all([sweepPending(), recheckReleased(), recheckConfirmed()]);
+  assert.deepEqual(await send(ledger), { receipts: 3, matched: 3, problems: 0 });
+  await change(c, to);
+  assert.equal((await run('POST', 'payment-ids', { set: [{ slug: from.slug, stage: 0, paymentId: 77 }] })).json.error, 'payment-id-used');
+  assert.equal(await Issue.countDocuments(), 0);
+
+  // Real mistakes are still found: paying for the new event as well is a second payment.
+  assert.deepEqual(await send([...ledger, receipt('L4', a, to.title)]), { receipts: 4, matched: 3, problems: 1 });
+  assert.match((await Issue.findOne({ open: true })).message, /paid twice/);
+
+  // A crash halfway leaves the payment behind. It follows its team again, and the ledger's side never changed.
+  await Payment.updateOne({ receipt: 'L1' }, { $set: { event: from._id } });
+  assert.equal((await run('GET', 'checks')).json.checks.find((x) => x.id === 'misfiled').ok, false);
+  assert.equal(await repairPaymentEvents(), 1);
+  assert.equal((await run('GET', 'checks')).json.checks.find((x) => x.id === 'misfiled').ok, true);
+});
+
+test('a portal payment recorded by hand matches its receipt, before and after an event change', async () => {
+  const run = await asAdmin();
+  const [from, to] = [await makeEvent({ title: 'Paper Trail' }), await makeEvent({ title: 'Circuit Hunt' })];
+  const a = await account();
+  const { id } = (await join(from, a)).json.registration;
+  await run('POST', `../registrations/${id}/confirm-offline`, { how: 'upi', reference: 'psg 501' });
+  await run('POST', `../registrations/${id}/change-event`, { event: to.slug, reason: 'wrong one' });
+  await run('POST', 'receipts', { rows: [{ receiptNo: 'PSG501', name: a.name, phone: a.phone, email: a.email, entry: from.title, amount: 350, paidAt: '2099-01-01T10:00:00Z' }] });
+  assert.deepEqual((await run('POST', 'receipts/match', {})).json, { receipts: 1, matched: 1, problems: 0 });
+  const row = (await run('GET', 'checks')).json.events.find((x) => x.slug === from.slug);
+  assert.deepEqual([row.payments, row.receipts, row.byHand], [1, 1, 0]);
 });
 
 test('an event can gain rounds, with their own dates, and cannot lose one in use', async () => {

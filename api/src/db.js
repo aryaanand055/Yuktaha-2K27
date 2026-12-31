@@ -149,6 +149,12 @@ const paymentSchema = new Schema(
     reference: String,
     note: String,
     recordedBy: String,
+    // What was paid for on the portal, or when it was recorded. `event` follows the team if it changes event. This never changes,
+    // so money is always counted where the portal's ledger has it.
+    bought: { event: { type: Schema.Types.ObjectId, ref: 'Event' }, stage: Number },
+    moves: [{ _id: false, from: String, to: String, reason: String, by: String, at: { type: Date, default: Date.now } }],
+    // The matching row of the portal's report, once one has been imported.
+    receipt: String,
   },
   { timestamps: true },
 );

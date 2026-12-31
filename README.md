@@ -87,7 +87,7 @@ A team is marked as paid only when the PSG portal itself says so, or when an adm
 - **No duplicates:** the database allows one payment per team and round, one team per portal payment, and one use of each receipt number typed by an admin.
 - **Amounts:** the portal's check does not say how much was paid. Its Excel report does, so import that under **Admin, Payments** now and then. It finds teams that paid too little, paid twice, or paid without registering.
 - Anything the site cannot settle appears under **Admin, Problems** until an admin closes it with a note.
-- **Paid for another event by mistake:** the team gets its place in the event it paid for, sees that in **My pass** and is emailed. An admin can then use **Change event** on the team to move it to an event with the same price. If that cannot be done safely, for example because the event is full or the portal gives another name, it is listed under Problems.
+- **Paid for another event by mistake:** the team gets its place in the event it paid for, sees that in **My pass** and is emailed. An admin can then use **Change event** on the team to move it to an event with the same price. The money stays under the event it was paid for in every report, as in the portal's ledger, and the payments spreadsheet also shows which event the team is in now, the portal receipt and who changed it. If that cannot be done safely, for example because the event is full or the portal gives another name, it is listed under Problems.
 - **Paid without registering:** listed under Problems. An admin can use the payment for the team that is waiting, register the person where they paid, or email them to finish registering.
 
 ## What replaced last season's scripts

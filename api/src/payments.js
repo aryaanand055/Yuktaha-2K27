@@ -21,7 +21,7 @@ export const raiseIssue = (key, { event, reg, ...data }) =>
 // Marks a registration's current stage as paid. Safe to call twice.
 export async function confirmPayment(reg, event, payment) {
   try {
-    await Payment.create({ registration: reg._id, event: event._id, stage: reg.stage, amount: amountDue(event, reg), ...payment });
+    await Payment.create({ registration: reg._id, event: event._id, stage: reg.stage, amount: amountDue(event, reg), bought: { event: event._id, stage: reg.stage }, ...payment });
   } catch (err) {
     if (err.code !== DUPLICATE) throw err;
     const existing = await Payment.findOne({ registration: reg._id, stage: reg.stage });
@@ -200,7 +200,8 @@ export async function placePayment(issue, registration) {
     if (issue.amount == null) throw new HttpError(409, 'amount-unknown', 'Import the portal’s report under Payments first, so that we know how much they paid.');
     const due = amountDue(reg.event, reg);
     if (issue.amount < due) throw new HttpError(409, 'short', `They paid ₹${issue.amount}, but this team owes ₹${due}. Refund them and ask them to pay the right entry.`);
-    return confirmPayment(reg, reg.event, { method: 'ems', emsKey, amount: issue.amount, note: `Paid on the portal for ${source?.title ?? `entry ${paymentId}`}` });
+    const bought = source ? { event: source._id, stage: source.stages.findIndex((s) => s.paymentId === paymentId) } : undefined;
+    return confirmPayment(reg, reg.event, { method: 'ems', emsKey, bought, amount: issue.amount, note: `Paid on the portal for ${source?.title ?? `entry ${paymentId}`}` });
   }
 
   if (!source) throw new HttpError(409, 'no-event', 'No event here uses that portal ID. Set it under Portal IDs first.');
@@ -291,7 +292,7 @@ export async function recheckReleased() {
 export async function recheckConfirmed() {
   const ask = askOnce();
   let flagged = 0;
-  for await (const p of Payment.find({ method: 'ems' }).populate('event').cursor({ batchSize: 500 })) {
+  for await (const p of Payment.find({ method: 'ems' }).populate(['event', 'bought.event']).cursor({ batchSize: 500 })) {
     const [phone, paymentId] = p.emsKey.split(':');
     let portal;
     try {
@@ -302,7 +303,7 @@ export async function recheckConfirmed() {
     // An empty answer more likely means trouble on the portal than a reversed payment.
     if (!portal.known || portal.paid.has(Number(paymentId))) continue;
     flagged++;
-    await raiseIssue(`reversed:${p._id}`, { kind: 'reversed', event: p.event, reg: { _id: p.registration }, phone, message: `${p.event?.title}: the portal no longer shows this payment as paid. It may have been refunded or reversed.` });
+    await raiseIssue(`reversed:${p._id}`, { kind: 'reversed', event: p.event, reg: { _id: p.registration }, phone, message: `${p.bought?.event?.title ?? p.event?.title}: the portal no longer shows this payment as paid. It may have been refunded or reversed.` });
   }
   return flagged;
 }
@@ -368,6 +369,17 @@ export async function checkRegistration(id) {
   if (reg) await checkPayment(reg, reg.event);
 }
 
+// Files each payment under its team's event again, after a crash in the middle of an event change. What was bought stays as it was.
+export async function repairPaymentEvents() {
+  let repaired = 0;
+  for await (const p of Payment.find({}, { event: 1, registration: 1 }).populate('registration', 'event active').lean().cursor({ batchSize: 500 })) {
+    if (!p.registration?.active || p.registration.event.equals(p.event)) continue;
+    // Only if nobody has moved it since it was read.
+    repaired += (await Payment.updateOne({ _id: p._id, event: p.event, registration: p.registration._id }, { $set: { event: p.registration.event } })).modifiedCount;
+  }
+  return repaired;
+}
+
 // Returns a function that finds the event and round a receipt is for: by the portal's own ID when its
 // event list has been imported, otherwise by the event's name.
 export async function receiptReader() {
@@ -380,7 +392,8 @@ export async function receiptReader() {
     const owner = id && events.find((e) => e.stages.some((s) => s.paymentId === id));
     if (owner) return { event: owner, stages: owner.stages.filter((s) => s.paymentId === id), entry };
     const event = titles.find((t) => t.key && entry.includes(t.key))?.event;
-    return event && { event, stages: event.stages.filter((s) => s.paymentId), entry };
+    if (event) return { event, stages: event.stages.filter((s) => s.paymentId), entry };
+    return id && { paymentId: id };
   };
 }
 
@@ -389,11 +402,13 @@ export async function matchReceipts() {
   const [receipts, events, payments, people, read] = await Promise.all([
     Receipt.find().sort({ paidAt: 1, _id: 1 }).lean(),
     Event.find().lean(),
-    Payment.find({ method: 'ems' }).sort({ stage: 1 }).lean(),
+    Payment.find().sort({ stage: 1 }).lean(),
     User.find({ emailVerified: true }, { phone: 1 }).lean(),
     receiptReader(),
   ]);
-  const byKey = new Map(payments.map((p) => [p.emsKey, p]));
+  const byKey = new Map(payments.filter((p) => p.emsKey).map((p) => [p.emsKey, p]));
+  // An admin may have recorded a portal payment by hand, with its receipt number.
+  const byReference = new Map(payments.filter((p) => p.reference).map((p) => [p.reference, p]));
   const phones = new Set(people.map((p) => p.phone));
   const used = new Set();
   const found = new Set();
@@ -404,11 +419,25 @@ export async function matchReceipts() {
     await Issue.updateOne({ _id: key, open: false, resolvedBy: BY_REPORT }, { $set: { open: true }, $unset: { resolvedAt: 1, resolvedBy: 1, note: 1 } });
   };
   const stats = { receipts: receipts.length, matched: 0, problems: 0 };
+  const pairs = [];
+  const match = async (r, p, who, event) => {
+    used.add(String(p._id));
+    pairs.push([r._id, p._id]);
+    stats.matched++;
+    if (r.amount < p.amount) {
+      await flag(`receipt-short:${r._id}`, 'short', { phone: r.phone, event, reg: { _id: p.registration }, message: `${who}: the team should have paid ₹${p.amount}.` });
+    }
+  };
 
   for (const r of receipts) {
     const who = `Receipt ${r._id}, ${r.name || r.phone}, ₹${r.amount} for “${r.entry}”`;
     const base = { phone: r.phone };
-    const { event, stages, entry } = read(r.entry) ?? {};
+    const { event, stages, entry, paymentId: portalId } = read(r.entry) ?? {};
+    const known = byReference.get(r._id.toUpperCase().replace(/\s+/g, '')) ?? (event ? undefined : byKey.get(portalKey(r.phone, portalId)));
+    if (known && !used.has(String(known._id))) {
+      await match(r, known, who, event);
+      continue;
+    }
     if (!event) {
       await flag(`receipt-entry:${r._id}`, 'receipt', { ...base, message: `${who}: no event here has this name. If it is one of ours, link it under Portal IDs.` });
       continue;
@@ -419,15 +448,17 @@ export async function matchReceipts() {
     const free = (named.length ? named : mine).filter((x) => !used.has(String(x.p._id)));
     const pick = (free.find((x) => x.p.amount === r.amount) ?? free[0])?.p;
     if (pick) {
-      used.add(String(pick._id));
-      stats.matched++;
-      if (r.amount < pick.amount) {
-        await flag(`receipt-short:${r._id}`, 'short', { ...base, event, reg: { _id: pick.registration }, message: `${who}: the team should have paid ₹${pick.amount}.` });
-      }
+      await match(r, pick, who, event);
     } else if (mine.length) {
       await flag(`receipt-twice:${r._id}`, 'duplicate', { ...base, event, reg: { _id: mine[0].p.registration }, message: `${who}: this team's payment is already matched to another receipt. They may have paid twice and need a refund.` });
     } else {
       const reg = await Registration.findOne({ event: event._id, 'members.0.phone': r.phone }).sort({ createdAt: -1 });
+      // Their place here was paid for with money moved from another event, and then they paid for this one as well.
+      const moved = reg?.status === 'confirmed' && payments.find((p) => p.registration.equals(reg._id) && p.moves?.length && !p.bought?.event?.equals(event._id));
+      if (moved) {
+        await flag(`receipt-twice:${r._id}`, 'duplicate', { ...base, event, reg, message: `${who}: this team's place was already paid for with a payment moved from ${moved.moves[0].from}. They have paid twice and need a refund.` });
+        continue;
+      }
       const why = reg ? `their registration is ${reg.status}. Check the payment from the registration.`
         : phones.has(r.phone) ? 'they have an account but have not registered for this event.' : 'nobody here uses this phone number.';
       const paymentId = stages.length === 1 ? stages[0].paymentId : undefined;
@@ -441,10 +472,12 @@ export async function matchReceipts() {
   // A report covers everything up to its newest receipt, so an older payment without one is suspicious.
   const newest = receipts.reduce((max, r) => (r.paidAt > max ? r.paidAt : max), new Date(0));
   for (const p of payments) {
-    if (used.has(String(p._id)) || p.createdAt >= newest) continue;
-    const event = events.find((e) => String(e._id) === String(p.event));
+    if (!p.emsKey || used.has(String(p._id)) || p.createdAt >= newest) continue;
+    const event = events.find((e) => String(e._id) === String(p.bought?.event ?? p.event));
     await flag(`no-receipt:${p._id}`, 'no-receipt', { phone: p.emsKey.split(':')[0], event, reg: { _id: p.registration }, message: `${event?.title}, ${p.emsKey.split(':')[0]}: marked as paid here, but not in the portal's report.` });
   }
+  await Payment.updateMany({ _id: { $nin: pairs.map(([, id]) => id) }, receipt: { $exists: true } }, { $unset: { receipt: 1 } });
+  if (pairs.length) await Payment.bulkWrite(pairs.map(([receipt, _id]) => ({ updateOne: { filter: { _id }, update: { $set: { receipt } } } })));
   // Close what the newest report has cleared up.
   await Issue.updateMany(
     { _id: { $nin: [...found] }, open: true, kind: { $in: ['receipt', 'short', 'duplicate', 'missing', 'no-receipt'] } },
